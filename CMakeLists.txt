@@ -287,11 +287,28 @@ if(WIN32)
     set_target_properties(sodium sodium_audio PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS ON)
 endif()
 
+if(SODIUM_BUILD_EXAMPLES OR SODIUM_BUILD_TESTS)
+    add_library(sodium_imgui STATIC
+        extensions/imgui/sodium_imgui.cpp
+        extensions/imgui/imgui/imgui.cpp
+        extensions/imgui/imgui/imgui_demo.cpp
+        extensions/imgui/imgui/imgui_draw.cpp
+        extensions/imgui/imgui/imgui_tables.cpp
+        extensions/imgui/imgui/imgui_widgets.cpp)
+    add_library(sodium::imgui ALIAS sodium_imgui)
+    target_include_directories(sodium_imgui PUBLIC
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/extensions/imgui>)
+    target_link_libraries(sodium_imgui PUBLIC sodium::sodium)
+endif()
+
 if(SODIUM_BUILD_EXAMPLES)
     foreach(example camera mesh text blend msaa effects textinput atlas window image input world3d gltf skinned space)
         add_executable(${example} examples/${example}.c)
         target_link_libraries(${example} PRIVATE sodium::sodium ${SODIUM_MATH_LIB})
     endforeach()
+
+    add_executable(imgui_example examples/imgui.cpp)
+    target_link_libraries(imgui_example PRIVATE sodium::imgui ${SODIUM_MATH_LIB})
 
     add_executable(shapes examples/shapes.c)
     target_link_libraries(shapes PRIVATE sodium::sodium ${SODIUM_MATH_LIB})

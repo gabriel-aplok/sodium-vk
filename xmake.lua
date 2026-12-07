@@ -116,6 +116,25 @@ target("sodium_audio")
         add_links("m", {public = true})
     end
 
+target("sodium_imgui")
+    set_kind("static")
+    add_files("extensions/imgui/sodium_imgui.cpp",
+              "extensions/imgui/imgui/imgui.cpp",
+              "extensions/imgui/imgui/imgui_demo.cpp",
+              "extensions/imgui/imgui/imgui_draw.cpp",
+              "extensions/imgui/imgui/imgui_tables.cpp",
+              "extensions/imgui/imgui/imgui_widgets.cpp")
+    add_includedirs("extensions/imgui", {public = true})
+    add_deps("sodium")
+
+target("imgui_example")
+    set_kind("binary")
+    add_files("examples/imgui.cpp")
+    add_deps("sodium_imgui")
+    if not windows then
+        add_links("m")
+    end
+
 target("shapes")
     set_kind("binary")
     add_files("examples/shapes.c")
