@@ -383,7 +383,8 @@ if(SODIUM_BUILD_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/run_test.sh $<TARGET_FILE:test_fuzz>)
     add_test(NAME gameplay COMMAND test_gameplay)
     add_test(NAME text_input COMMAND test_text_input)
-    add_test(NAME input COMMAND test_input)
+    add_test(NAME input COMMAND
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/run_test.sh $<TARGET_FILE:test_input>)
     add_test(NAME cpp COMMAND test_cpp)
     add_test(NAME imgui COMMAND
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/run_test.sh $<TARGET_FILE:test_imgui>)
