@@ -1,0 +1,16 @@
+build*/
+.xmake/
+files/
+lib/sodium_spirv.h
+docs/api/
+dist/
+stage/
+/*.png
+/Doxyfile
+/sdlaudio.raw
+bindings/**/bin/
+bindings/**/obj/
+bindings/Sodium.Native/runtimes/
+bindgen/bin/
+bindgen/obj/
+bindings/**/TestResults/

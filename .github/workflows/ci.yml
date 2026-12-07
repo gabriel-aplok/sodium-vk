@@ -1,0 +1,345 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: test (${{ matrix.cc }})
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    strategy:
+      matrix:
+        include:
+          - cc: gcc
+            cxx: g++
+          - cc: clang
+            cxx: clang++
+    env:
+      CC: ${{ matrix.cc }}
+      CXX: ${{ matrix.cxx }}
+      VK_ICD_FILENAMES: /usr/share/vulkan/icd.d/lvp_icd.json
+    steps:
+      - name: prepare container
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates
+      - uses: actions/checkout@v4
+      - name: install dependencies
+        run: |
+          apt-get install -y --no-install-recommends \
+            build-essential clang cmake ninja-build pkg-config dpkg-dev file \
+            libvulkan-dev glslc libsdl3-dev libsdl3-image-dev libsdl3-ttf-dev \
+            libshaderc-dev libvorbis-dev \
+            mesa-vulkan-drivers xvfb xauth fonts-dejavu-core
+      - name: configure
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
+      - name: build
+        run: cmake --build build
+      - name: test
+        run: xvfb-run -a -s "-screen 0 1280x720x24" ctest --test-dir build --output-on-failure
+      - name: benchmark baseline
+        env:
+          SODIUM_BENCH_SLOW_FACTOR: "2.5"
+        run: ./build/bench --check-baseline --gate
+      - name: shared build
+        run: |
+          cmake -S . -B build-shared -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DBUILD_SHARED_LIBS=ON -DSODIUM_BUILD_EXAMPLES=OFF
+          cmake --build build-shared
+      - name: install and package
+        run: |
+          cmake --install build --prefix "$PWD/stage"
+          test -f stage/lib/pkgconfig/sodium.pc
+          test -f stage/lib/cmake/sodium/sodiumConfig.cmake
+          cpack --config build/CPackConfig.cmake -B "$PWD/dist"
+          test -f dist/*.deb
+          test -f dist/*.tar.gz
+          ls -l dist
+
+  docs:
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    steps:
+      - name: prepare container
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates doxygen
+      - uses: actions/checkout@v4
+      - name: build docs
+        run: |
+          VERSION=$(git describe --tags --always 2>/dev/null || echo 0.0.0)
+          VERSION=${VERSION#v}
+          sed "s|@PROJECT_VERSION@|$VERSION|" docs/Doxyfile.in > Doxyfile
+          doxygen Doxyfile
+      - uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: sodium-docs
+          path: docs/api
+          retention-days: 1
+
+  sanitizers:
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    env:
+      VK_ICD_FILENAMES: /usr/share/vulkan/icd.d/lvp_icd.json
+    steps:
+      - name: prepare container
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates
+      - uses: actions/checkout@v4
+      - name: install dependencies
+        run: |
+          apt-get install -y --no-install-recommends \
+            build-essential cmake ninja-build pkg-config \
+            libvulkan-dev glslc libsdl3-dev libsdl3-image-dev libsdl3-ttf-dev \
+            libshaderc-dev libvorbis-dev \
+            mesa-vulkan-drivers xvfb xauth x11-utils fonts-dejavu-core
+      - name: configure
+        run: |
+          cmake -S . -B build-asan -G Ninja -DCMAKE_BUILD_TYPE=Debug \
+            -DSODIUM_BUILD_EXAMPLES=OFF \
+            -DCMAKE_C_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer" \
+            -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined"
+      - name: build
+        run: cmake --build build-asan
+      - name: test
+        run: xvfb-run -a -s "-screen 0 1280x720x24" ctest --test-dir build-asan --output-on-failure
+        env:
+          ASAN_OPTIONS: detect_leaks=1
+          UBSAN_OPTIONS: print_stacktrace=1
+
+  no-shaderc:
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    env:
+      VK_ICD_FILENAMES: /usr/share/vulkan/icd.d/lvp_icd.json
+    steps:
+      - name: prepare container
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates
+      - uses: actions/checkout@v4
+      - name: install dependencies
+        run: |
+          apt-get install -y --no-install-recommends \
+            build-essential cmake ninja-build pkg-config \
+            libvulkan-dev glslc libsdl3-dev libsdl3-image-dev libsdl3-ttf-dev \
+            libvorbis-dev mesa-vulkan-drivers xvfb xauth fonts-dejavu-core
+      - name: configure
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug \
+            -DSODIUM_RUNTIME_SHADER_COMPILER=OFF
+      - name: build
+        run: cmake --build build
+      - name: test
+        run: xvfb-run -a -s "-screen 0 1280x720x24" ctest --test-dir build --output-on-failure
+
+  xmake:
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    env:
+      XMAKE_ROOT: y
+      VK_ICD_FILENAMES: /usr/share/vulkan/icd.d/lvp_icd.json
+    steps:
+      - name: prepare container
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates
+      - uses: actions/checkout@v4
+      - name: install dependencies
+        run: |
+          apt-get install -y --no-install-recommends \
+            build-essential xmake pkg-config glslc \
+            libvulkan-dev libsdl3-dev libsdl3-image-dev libsdl3-ttf-dev \
+            libshaderc-dev libvorbis-dev \
+            mesa-vulkan-drivers xvfb xauth fonts-dejavu-core
+      - name: build
+        run: |
+          xmake f -m debug -y
+          xmake -y
+      - name: check library split
+        run: |
+          ! nm -g build/linux/x86_64/debug/libsodium.a | grep -q SodiumAudioInit
+          nm -g build/linux/x86_64/debug/libsodium_audio.a | grep -q SodiumAudioInit
+          ! nm -g build/linux/x86_64/debug/libsodium_audio.a | grep -Eq "SodiumInitWindow|SodiumUnloadTexture|vkCreate"
+      - name: test
+        run: |
+          xvfb-run -a -s "-screen 0 1280x720x24" bash -c '
+            SDL_AUDIODRIVER=dummy build/linux/x86_64/debug/test_audio examples/assets/music.ogg &&
+            build/linux/x86_64/debug/test_graphics &&
+            build/linux/x86_64/debug/test_fuzz &&
+            build/linux/x86_64/debug/test_gameplay &&
+            build/linux/x86_64/debug/test_text_input &&
+            build/linux/x86_64/debug/test_input &&
+            build/linux/x86_64/debug/test_oom &&
+            build/linux/x86_64/debug/test_cpp'
+
+  csharp:
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    env:
+      VK_ICD_FILENAMES: /usr/share/vulkan/icd.d/lvp_icd.json
+    steps:
+      - name: prepare container
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates
+      - uses: actions/checkout@v4
+      - name: install dependencies
+        run: |
+          apt-get install -y --no-install-recommends \
+            build-essential clang cmake ninja-build pkg-config \
+            libvulkan-dev glslc libsdl3-dev libsdl3-image-dev libsdl3-ttf-dev \
+            libshaderc-dev libvorbis-dev mesa-vulkan-drivers \
+            xvfb xauth fonts-dejavu-core unzip \
+            curl libicu-dev libssl-dev zlib1g zlib1g-dev
+      - name: setup dotnet
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: run csharp checks
+        run: scripts/test-csharp.sh
+      - name: run sample
+        run: |
+          cd bindings/Sodium.Sample/bin/Debug/net10.0
+          SDL_AUDIODRIVER=dummy xvfb-run -a -s "-screen 0 1280x720x24" ./Sodium.Sample --screenshot
+          test -f voxels.png
+          SDL_AUDIODRIVER=dummy xvfb-run -a -s "-screen 0 1280x720x24" ./Sodium.Sample --resource-test
+      - name: pack nuget
+        run: |
+          scripts/pack-csharp.sh
+          unzip -l dist/nuget/Sodium.Native.0.1.0.nupkg | grep runtimes/linux-x64/native/libsodium.so
+          unzip -l dist/nuget/Sodium.Safe.0.1.0.nupkg | grep lib/net10.0/Sodium.Safe.dll
+      - name: nativeaot publish
+        run: |
+          dotnet publish bindings/Sodium.Sample/Sodium.Sample.csproj             -c Release -r linux-x64 -p:PublishAot=true -p:SodiumRid=linux-x64             -o "$RUNNER_TEMP/sodium-aot"
+          test -x "$RUNNER_TEMP/sodium-aot/Sodium.Sample"
+          test -f "$RUNNER_TEMP/sodium-aot/libsodium.so"
+          cd "$RUNNER_TEMP/sodium-aot"
+          SDL_AUDIODRIVER=dummy xvfb-run -a -s "-screen 0 1280x720x24" ./Sodium.Sample --screenshot
+          test -f voxels.png
+          SDL_AUDIODRIVER=dummy xvfb-run -a -s "-screen 0 1280x720x24" ./Sodium.Sample --resource-test
+      - uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: sodium-csharp-sample
+          path: bindings/Sodium.Sample/bin/Debug/net10.0/voxels.png
+          retention-days: 1
+
+  windows:
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    env:
+      VK_ICD_FILENAMES: /usr/share/vulkan/icd.d/lvp_icd.json
+    steps:
+      - name: prepare container
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates
+      - uses: actions/checkout@v4
+      - name: install dependencies
+        run: |
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get install -y --no-install-recommends \
+            build-essential cmake ninja-build pkg-config \
+            gcc-mingw-w64-x86-64 g++-mingw-w64-x86-64 \
+            binutils-mingw-w64-x86-64 mingw-w64-x86-64-dev \
+            libvulkan-dev mesa-vulkan-drivers \
+            wine64 libwine xvfb xauth xdotool \
+            curl zstd python3 glslc
+      - name: build dependencies
+        run: scripts/windows-deps.sh
+      - name: build
+        run: scripts/build-windows.sh
+      - name: run under wine
+        run: |
+          xvfb-run -a -s "-screen 0 1280x720x24" bash -c '
+            export WINEPREFIX=/tmp/sodium-wine
+            mkdir -p "$WINEPREFIX"
+            WINEDEBUG=-all /usr/lib/wine/wine64 build-windows/skinned.exe examples/assets/cesiumman/CesiumMan.gltf &
+            pid=$!
+            for attempt in $(seq 1 60); do
+              wid=$(xdotool search --name "sodium skinned" 2>/dev/null | head -1)
+              if [ -n "$wid" ]; then
+                xdotool windowfocus "$wid"
+                sleep 1
+                xdotool key Escape
+                for closeAttempt in $(seq 1 20); do
+                  kill -0 "$pid" 2>/dev/null || exit 0
+                  sleep 1
+                done
+                kill "$pid" 2>/dev/null
+                exit 1
+              fi
+              sleep 1
+            done
+            kill "$pid" 2>/dev/null
+            exit 1
+          '
+
+  macos:
+    if: github.event.head_commit != null && contains(github.event.head_commit.message, '[macos]')
+    runs-on: macos-15
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: 1
+    steps:
+      - uses: actions/checkout@v4
+      - name: install dependencies
+        run: |
+          brew install cmake ninja sdl3 sdl3_image sdl3_ttf shaderc molten-vk vulkan-headers vulkan-loader vulkan-validationlayers libvorbis
+          brew list --versions cmake ninja sdl3 sdl3_image sdl3_ttf shaderc molten-vk vulkan-headers vulkan-loader vulkan-validationlayers libvorbis
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: build and run pure tests
+        run: |
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Debug \
+            -DCMAKE_PREFIX_PATH="$(brew --prefix)" \
+            -DVulkan_LIBRARY="$(brew --prefix molten-vk)/lib/libMoltenVK.dylib" \
+            -DSODIUM_BUILD_EXAMPLES=OFF \
+            -DSODIUM_BUILD_TESTS=ON
+          cmake --build build
+          ./build/test_gameplay
+          ./build/test_input
+          ./build/test_text_input
+          ./build/test_cpp
+          ./build/test_oom
+      - name: run windowed and audio tests
+        env:
+          SDL_AUDIODRIVER: dummy
+          SODIUM_ASSET_DIR: ${{ github.workspace }}/examples/assets
+          SODIUM_TEST_FONT: /System/Library/Fonts/Supplemental/Arial.ttf
+        run: |
+          mkdir -p "$RUNNER_TEMP/vulkan"
+          ln -sf "$(brew --prefix vulkan-loader)/lib/libvulkan.dylib" "$RUNNER_TEMP/vulkan/libvulkan.dylib"
+          export DYLD_LIBRARY_PATH="$RUNNER_TEMP/vulkan:$(brew --prefix vulkan-loader)/lib:$DYLD_LIBRARY_PATH"
+          export SDL_VULKAN_LIBRARY="$RUNNER_TEMP/vulkan/libvulkan.dylib"
+          export VK_ICD_FILENAMES="$(brew --prefix molten-vk)/etc/vulkan/icd.d/MoltenVK_icd.json"
+          export VK_LAYER_PATH="$(brew --prefix vulkan-validationlayers)/share/vulkan/explicit_layer.d"
+          ./build/test_audio examples/assets/music.ogg
+          ls -l "$SODIUM_TEST_FONT"
+          ./build/test_graphics "$SODIUM_TEST_FONT" 2>&1 | tee "$RUNNER_TEMP/graphics.log"
+          if grep -q "sodium validation" "$RUNNER_TEMP/graphics.log"; then
+            echo "validation messages on macos"
+            exit 1
+          fi
+      - name: build native assets
+        run: scripts/build-csharp-native.sh
+      - name: run csharp tests
+        run: dotnet test bindings/Sodium.Tests/Sodium.Tests.csproj
+      - name: run window sample
+        run: |
+          mkdir -p "$RUNNER_TEMP/vulkan"
+          ln -sf "$(brew --prefix vulkan-loader)/lib/libvulkan.dylib" "$RUNNER_TEMP/vulkan/libvulkan.dylib"
+          export DYLD_LIBRARY_PATH="$RUNNER_TEMP/vulkan:$(brew --prefix vulkan-loader)/lib:$DYLD_LIBRARY_PATH"
+          export SDL_VULKAN_LIBRARY="$RUNNER_TEMP/vulkan/libvulkan.dylib"
+          export VK_ICD_FILENAMES="$(brew --prefix molten-vk)/etc/vulkan/icd.d/MoltenVK_icd.json"
+          export VK_LAYER_PATH="$(brew --prefix vulkan-validationlayers)/share/vulkan/explicit_layer.d"
+          export SDL_AUDIODRIVER=dummy
+          dotnet run --project bindings/Sodium.Sample -- --resource-test 2>&1 | tee "$RUNNER_TEMP/sample.log"

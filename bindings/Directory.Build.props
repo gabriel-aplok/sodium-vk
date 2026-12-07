@@ -1,0 +1,12 @@
+<Project>
+
+  <PropertyGroup>
+    <Version>0.1.0</Version>
+    <Authors>Gabriel Aplok</Authors>
+    <PackageLicenseExpression>Zlib</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/gabriel-aplok/sodium-vk</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/gabriel-aplok/sodium-vk</PackageProjectUrl>
+    <PackageTags>sodium;vulkan;sdl3;game;graphics</PackageTags>
+  </PropertyGroup>
+
+</Project>

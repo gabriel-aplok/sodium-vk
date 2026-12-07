@@ -1,0 +1,7 @@
+prebuilt/
+app/build/
+app/libs/
+app/.cxx/
+.gradle/
+local.properties
+build/

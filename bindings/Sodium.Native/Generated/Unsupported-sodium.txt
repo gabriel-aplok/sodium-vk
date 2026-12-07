@@ -1,0 +1,5 @@
+functions not generated
+SodiumTextFormat: variadic
+SodiumTextFormatV: va_list parameter
+SodiumTraceLog: variadic
+SodiumTraceLogV: va_list parameter

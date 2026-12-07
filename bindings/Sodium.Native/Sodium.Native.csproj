@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnableDefaultCompileItems>true</EnableDefaultCompileItems>
+    <PackageId>Sodium.Native</PackageId>
+    <Description>Raw .NET bindings for the sodium Vulkan 2D and 3D library.</Description>
+    <PackageReadmeFile>PACKAGE.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Remove="runtimes/**/*" />
+    <Content Include="runtimes/**/*" Pack="true" PackagePath="runtimes/%(RecursiveDir)%(Filename)%(Extension)" />
+    <NativeAsset Include="runtimes/**/*" />
+  </ItemGroup>
+
+  <Target Name="VerifyNativeAssets" BeforeTargets="Pack">
+    <Error Condition="'@(NativeAsset)' == ''" Text="no native assets; run scripts/build-csharp-native.sh first" />
+  </Target>
+
+  <ItemGroup>
+    <None Include="PACKAGE.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+</Project>

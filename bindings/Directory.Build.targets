@@ -1,0 +1,27 @@
+<Project>
+
+  <PropertyGroup>
+    <SodiumRid Condition="'$(SodiumRid)' == '' and '$(RuntimeIdentifier)' != ''">$(RuntimeIdentifier)</SodiumRid>
+    <SodiumRid Condition="'$(SodiumRid)' == '' and $([MSBuild]::IsOSPlatform('Linux'))">linux-x64</SodiumRid>
+    <SodiumRid Condition="'$(SodiumRid)' == '' and $([MSBuild]::IsOSPlatform('Windows'))">win-x64</SodiumRid>
+    <SodiumRid Condition="'$(SodiumRid)' == '' and $([MSBuild]::IsOSPlatform('OSX')) and '$(NETCoreSdkRuntimeIdentifier)' != ''">$(NETCoreSdkRuntimeIdentifier)</SodiumRid>
+    <SodiumNativeSource>$(MSBuildThisFileDirectory)Sodium.Native/runtimes/$(SodiumRid)/native/</SodiumNativeSource>
+  </PropertyGroup>
+
+  <ItemGroup Condition="Exists('$(SodiumNativeSource)')">
+    <SodiumNativeFile Include="$(SodiumNativeSource)*" />
+  </ItemGroup>
+
+  <Target Name="CopySodiumNative" AfterTargets="Build"
+          Condition="'@(SodiumNativeFile)' != ''">
+    <Copy SourceFiles="@(SodiumNativeFile)" DestinationFolder="$(OutDir)"
+          SkipUnchangedFiles="true" />
+  </Target>
+
+  <Target Name="CopySodiumNativePublish" AfterTargets="Publish"
+          Condition="'@(SodiumNativeFile)' != '' and '$(PublishDir)' != ''">
+    <Copy SourceFiles="@(SodiumNativeFile)" DestinationFolder="$(PublishDir)"
+          SkipUnchangedFiles="true" />
+  </Target>
+
+</Project>

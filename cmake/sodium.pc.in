@@ -1,0 +1,12 @@
+prefix=@CMAKE_INSTALL_PREFIX@
+exec_prefix=${prefix}
+libdir=@CMAKE_INSTALL_FULL_LIBDIR@
+includedir=@CMAKE_INSTALL_FULL_INCLUDEDIR@
+
+Name: sodium
+Description: 2D game library on Vulkan and SDL3
+Version: @PROJECT_VERSION@
+Requires.private: sdl3 sdl3-image sdl3-ttf vulkan @SODIUM_SHADERC_PC_REQUIRES@
+Libs: -L${libdir} -lsodium
+Libs.private: -lm
+Cflags: -I${includedir}

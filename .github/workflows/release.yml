@@ -1,0 +1,51 @@
+name: release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    steps:
+      - name: prepare container
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates
+      - uses: actions/checkout@v4
+      - name: install dependencies
+        run: |
+          apt-get install -y --no-install-recommends \
+            build-essential cmake ninja-build pkg-config doxygen dpkg-dev \
+            libvulkan-dev glslc libsdl3-dev libsdl3-image-dev libsdl3-ttf-dev \
+            libshaderc-dev libvorbis-dev vulkan-validationlayers \
+            mesa-vulkan-drivers xvfb xauth fonts-dejavu-core
+      - name: configure
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DSODIUM_VERSION="$VERSION"
+      - name: build
+        run: cmake --build build
+      - name: test
+        run: xvfb-run -a ctest --test-dir build --output-on-failure
+      - name: benchmark
+        run: ./build/bench --check
+      - name: package
+        run: |
+          mkdir -p dist
+          cpack --config build/CPackConfig.cmake -B "$PWD/dist"
+          cmake --build build --target docs
+          tar -czf dist/sodium-docs.tar.gz -C docs api
+          ls -l dist
+      - name: publish
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/*.tar.gz
+            dist/*.deb

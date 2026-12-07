@@ -1,0 +1,7 @@
+rect overlap = 31.110
+circle overlap = 14.934
+ray rectangle = 53.296
+ease value = 28.601
+particles = 4.680
+timer update = 9.634
+tween update = 41.348
