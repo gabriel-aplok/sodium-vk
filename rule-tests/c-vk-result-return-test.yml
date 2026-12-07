@@ -1,0 +1,12 @@
+id: c-vk-result-return
+valid:
+  - |
+    if (result != VK_SUCCESS) {
+        trace_error();
+        return 0;
+    }
+invalid:
+  - |
+    if (result != VK_SUCCESS) {
+        return 0;
+    }

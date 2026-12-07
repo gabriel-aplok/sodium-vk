@@ -1,0 +1,34 @@
+id: c-string-dup-function
+language: C
+severity: warning
+message: duplicate string dup helper
+rule:
+  pattern: static char* $F(const char* $S) { const size_t $L = strlen($S); char* $C = $A($L + 1); if ($C != NULL) { memcpy($C, $S, $L + 1); } return $C; }
+---
+id: c-reserve-growth-loop
+language: C
+severity: warning
+message: duplicate capacity growth loop
+rule:
+  pattern: while ($C < $N) { if ($C > $M / 2) { $C = $N; break; } $C *= 2; }
+---
+id: c-vk-result-return
+language: C
+severity: info
+message: bare Vulkan result return
+rule:
+  pattern: if ($R != VK_SUCCESS) { return $V; }
+---
+id: c-null-set-error-return
+language: C
+severity: info
+message: null check with error return
+rule:
+  pattern: if ($X == NULL) { sodium_set_error($M); return $V; }
+---
+id: c-memset-sizeof-deref
+language: C
+severity: info
+message: memset zero fill; consider calloc
+rule:
+  pattern: memset($D, 0, sizeof *$D)

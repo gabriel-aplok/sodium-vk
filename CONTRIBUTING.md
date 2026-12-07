@@ -56,6 +56,15 @@ Run the suites you touched. The full set:
     ./build/linux/x86_64/debug/test_oom
     ./build/linux/x86_64/debug/test_cpp
 
+Duplicate checks use ast-grep:
+
+    ast-grep test
+    ast-grep scan lib include examples tests bench
+    scripts/ast_grep_duplicates.py .
+
+Each hit is a review candidate, not proof. Normalization erases identifiers, so
+different types may group together.
+
 With CMake, use CTest:
 
     ctest --test-dir build --output-on-failure

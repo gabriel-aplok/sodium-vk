@@ -1,0 +1,15 @@
+id: c-reserve-growth-loop
+snapshots:
+  "while (capacity < needed) {\n    if (capacity > INT_MAX / 2) {\n        capacity = needed;\n        break;\n    }\n    capacity *= 2;\n}\n":
+    labels:
+    - source: |-
+        while (capacity < needed) {
+            if (capacity > INT_MAX / 2) {
+                capacity = needed;
+                break;
+            }
+            capacity *= 2;
+        }
+      style: primary
+      start: 0
+      end: 130

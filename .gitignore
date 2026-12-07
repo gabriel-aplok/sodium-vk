@@ -14,3 +14,5 @@ bindings/Sodium.Native/runtimes/
 bindgen/bin/
 bindgen/obj/
 bindings/**/TestResults/
+__pycache__/
+*.pyc

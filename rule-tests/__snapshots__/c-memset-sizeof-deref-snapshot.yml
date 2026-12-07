@@ -1,0 +1,8 @@
+id: c-memset-sizeof-deref
+snapshots:
+  "Block* block = malloc(sizeof(Block));\nmemset(block, 0, sizeof *block);\n":
+    labels:
+    - source: memset(block, 0, sizeof *block)
+      style: primary
+      start: 38
+      end: 69

@@ -1,0 +1,12 @@
+id: c-null-set-error-return
+snapshots:
+  "if (data == NULL) {\n    sodium_set_error(\"out of memory\");\n    return NULL;\n}\n":
+    labels:
+    - source: |-
+        if (data == NULL) {
+            sodium_set_error("out of memory");
+            return NULL;
+        }
+      style: primary
+      start: 0
+      end: 77

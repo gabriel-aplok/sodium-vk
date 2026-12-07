@@ -1,0 +1,8 @@
+id: c-memset-sizeof-deref
+valid:
+  - |
+    Block* block = calloc(1, sizeof(Block));
+invalid:
+  - |
+    Block* block = malloc(sizeof(Block));
+    memset(block, 0, sizeof *block);

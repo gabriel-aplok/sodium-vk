@@ -1,0 +1,12 @@
+id: c-null-set-error-return
+valid:
+  - |
+    if (data == NULL) {
+        return NULL;
+    }
+invalid:
+  - |
+    if (data == NULL) {
+        sodium_set_error("out of memory");
+        return NULL;
+    }

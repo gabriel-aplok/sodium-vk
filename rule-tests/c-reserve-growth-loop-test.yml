@@ -1,0 +1,15 @@
+id: c-reserve-growth-loop
+valid:
+  - |
+    while (capacity < needed) {
+        capacity += 16;
+    }
+invalid:
+  - |
+    while (capacity < needed) {
+        if (capacity > INT_MAX / 2) {
+            capacity = needed;
+            break;
+        }
+        capacity *= 2;
+    }

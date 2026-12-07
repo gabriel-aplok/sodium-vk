@@ -1,0 +1,25 @@
+id: c-string-dup-function
+valid:
+  - |
+    static char* dup_text(const char* text) {
+        return SDL_strdup(text);
+    }
+invalid:
+  - |
+    static char* dup_text(const char* text) {
+        const size_t length = strlen(text);
+        char* copy = malloc(length + 1);
+        if (copy != NULL) {
+            memcpy(copy, text, length + 1);
+        }
+        return copy;
+    }
+  - |
+    static char* dup_text(const char* text) {
+        const size_t length = strlen(text);
+        char* copy = SDL_malloc(length + 1);
+        if (copy != NULL) {
+            memcpy(copy, text, length + 1);
+        }
+        return copy;
+    }

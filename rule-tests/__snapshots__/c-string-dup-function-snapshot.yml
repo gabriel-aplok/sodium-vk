@@ -1,0 +1,30 @@
+id: c-string-dup-function
+snapshots:
+  "static char* dup_text(const char* text) {\n    const size_t length = strlen(text);\n    char* copy = SDL_malloc(length + 1);\n    if (copy != NULL) {\n        memcpy(copy, text, length + 1);\n    }\n    return copy;\n}\n":
+    labels:
+    - source: |-
+        static char* dup_text(const char* text) {
+            const size_t length = strlen(text);
+            char* copy = SDL_malloc(length + 1);
+            if (copy != NULL) {
+                memcpy(copy, text, length + 1);
+            }
+            return copy;
+        }
+      style: primary
+      start: 0
+      end: 211
+  "static char* dup_text(const char* text) {\n    const size_t length = strlen(text);\n    char* copy = malloc(length + 1);\n    if (copy != NULL) {\n        memcpy(copy, text, length + 1);\n    }\n    return copy;\n}\n":
+    labels:
+    - source: |-
+        static char* dup_text(const char* text) {
+            const size_t length = strlen(text);
+            char* copy = malloc(length + 1);
+            if (copy != NULL) {
+                memcpy(copy, text, length + 1);
+            }
+            return copy;
+        }
+      style: primary
+      start: 0
+      end: 207

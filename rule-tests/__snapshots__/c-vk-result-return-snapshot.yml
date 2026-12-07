@@ -1,0 +1,11 @@
+id: c-vk-result-return
+snapshots:
+  "if (result != VK_SUCCESS) {\n    return 0;\n}\n":
+    labels:
+    - source: |-
+        if (result != VK_SUCCESS) {
+            return 0;
+        }
+      style: primary
+      start: 0
+      end: 43
