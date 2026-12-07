@@ -84,6 +84,60 @@ void setup_keymap() {
     gKeyMap[SODIUM_KEY_DELETE] = ImGuiKey_Delete;
     gKeyMap[SODIUM_KEY_HOME] = ImGuiKey_Home;
     gKeyMap[SODIUM_KEY_END] = ImGuiKey_End;
+    gKeyMap[SODIUM_KEY_APOSTROPHE] = ImGuiKey_Apostrophe;
+    gKeyMap[SODIUM_KEY_COMMA] = ImGuiKey_Comma;
+    gKeyMap[SODIUM_KEY_MINUS] = ImGuiKey_Minus;
+    gKeyMap[SODIUM_KEY_PERIOD] = ImGuiKey_Period;
+    gKeyMap[SODIUM_KEY_SLASH] = ImGuiKey_Slash;
+    gKeyMap[SODIUM_KEY_SEMICOLON] = ImGuiKey_Semicolon;
+    gKeyMap[SODIUM_KEY_EQUAL] = ImGuiKey_Equal;
+    gKeyMap[SODIUM_KEY_LEFT_BRACKET] = ImGuiKey_LeftBracket;
+    gKeyMap[SODIUM_KEY_BACKSLASH] = ImGuiKey_Backslash;
+    gKeyMap[SODIUM_KEY_RIGHT_BRACKET] = ImGuiKey_RightBracket;
+    gKeyMap[SODIUM_KEY_GRAVE] = ImGuiKey_GraveAccent;
+    gKeyMap[SODIUM_KEY_CAPS_LOCK] = ImGuiKey_CapsLock;
+    gKeyMap[SODIUM_KEY_SCROLL_LOCK] = ImGuiKey_ScrollLock;
+    gKeyMap[SODIUM_KEY_NUM_LOCK] = ImGuiKey_NumLock;
+    gKeyMap[SODIUM_KEY_PRINT_SCREEN] = ImGuiKey_PrintScreen;
+    gKeyMap[SODIUM_KEY_PAUSE] = ImGuiKey_Pause;
+    gKeyMap[SODIUM_KEY_INSERT] = ImGuiKey_Insert;
+    gKeyMap[SODIUM_KEY_PAGE_UP] = ImGuiKey_PageUp;
+    gKeyMap[SODIUM_KEY_PAGE_DOWN] = ImGuiKey_PageDown;
+    gKeyMap[SODIUM_KEY_LEFT_SUPER] = ImGuiKey_LeftSuper;
+    gKeyMap[SODIUM_KEY_RIGHT_SHIFT] = ImGuiKey_RightShift;
+    gKeyMap[SODIUM_KEY_RIGHT_CONTROL] = ImGuiKey_RightCtrl;
+    gKeyMap[SODIUM_KEY_RIGHT_ALT] = ImGuiKey_RightAlt;
+    gKeyMap[SODIUM_KEY_RIGHT_SUPER] = ImGuiKey_RightSuper;
+    gKeyMap[SODIUM_KEY_MENU] = ImGuiKey_Menu;
+    gKeyMap[SODIUM_KEY_F1] = ImGuiKey_F1;
+    gKeyMap[SODIUM_KEY_F2] = ImGuiKey_F2;
+    gKeyMap[SODIUM_KEY_F3] = ImGuiKey_F3;
+    gKeyMap[SODIUM_KEY_F4] = ImGuiKey_F4;
+    gKeyMap[SODIUM_KEY_F5] = ImGuiKey_F5;
+    gKeyMap[SODIUM_KEY_F6] = ImGuiKey_F6;
+    gKeyMap[SODIUM_KEY_F7] = ImGuiKey_F7;
+    gKeyMap[SODIUM_KEY_F8] = ImGuiKey_F8;
+    gKeyMap[SODIUM_KEY_F9] = ImGuiKey_F9;
+    gKeyMap[SODIUM_KEY_F10] = ImGuiKey_F10;
+    gKeyMap[SODIUM_KEY_F11] = ImGuiKey_F11;
+    gKeyMap[SODIUM_KEY_F12] = ImGuiKey_F12;
+    gKeyMap[SODIUM_KEY_KP_0] = ImGuiKey_Keypad0;
+    gKeyMap[SODIUM_KEY_KP_1] = ImGuiKey_Keypad1;
+    gKeyMap[SODIUM_KEY_KP_2] = ImGuiKey_Keypad2;
+    gKeyMap[SODIUM_KEY_KP_3] = ImGuiKey_Keypad3;
+    gKeyMap[SODIUM_KEY_KP_4] = ImGuiKey_Keypad4;
+    gKeyMap[SODIUM_KEY_KP_5] = ImGuiKey_Keypad5;
+    gKeyMap[SODIUM_KEY_KP_6] = ImGuiKey_Keypad6;
+    gKeyMap[SODIUM_KEY_KP_7] = ImGuiKey_Keypad7;
+    gKeyMap[SODIUM_KEY_KP_8] = ImGuiKey_Keypad8;
+    gKeyMap[SODIUM_KEY_KP_9] = ImGuiKey_Keypad9;
+    gKeyMap[SODIUM_KEY_KP_DECIMAL] = ImGuiKey_KeypadDecimal;
+    gKeyMap[SODIUM_KEY_KP_DIVIDE] = ImGuiKey_KeypadDivide;
+    gKeyMap[SODIUM_KEY_KP_MULTIPLY] = ImGuiKey_KeypadMultiply;
+    gKeyMap[SODIUM_KEY_KP_SUBTRACT] = ImGuiKey_KeypadSubtract;
+    gKeyMap[SODIUM_KEY_KP_ADD] = ImGuiKey_KeypadAdd;
+    gKeyMap[SODIUM_KEY_KP_ENTER] = ImGuiKey_KeypadEnter;
+    gKeyMap[SODIUM_KEY_KP_EQUAL] = ImGuiKey_KeypadEqual;
 }
 
 void setup_cursor_map() {
@@ -122,10 +176,14 @@ void process_events(ImGuiIO& io) {
         gLastFocused = focused;
     }
 
-    const bool ctrl = SodiumIsKeyDown(SODIUM_KEY_LEFT_CONTROL) != 0;
-    const bool shift = SodiumIsKeyDown(SODIUM_KEY_LEFT_SHIFT) != 0;
-    const bool alt = SodiumIsKeyDown(SODIUM_KEY_LEFT_ALT) != 0;
-    const bool super = false;
+    const bool ctrl = SodiumIsKeyDown(SODIUM_KEY_LEFT_CONTROL) ||
+                      SodiumIsKeyDown(SODIUM_KEY_RIGHT_CONTROL);
+    const bool shift = SodiumIsKeyDown(SODIUM_KEY_LEFT_SHIFT) ||
+                       SodiumIsKeyDown(SODIUM_KEY_RIGHT_SHIFT);
+    const bool alt = SodiumIsKeyDown(SODIUM_KEY_LEFT_ALT) ||
+                     SodiumIsKeyDown(SODIUM_KEY_RIGHT_ALT);
+    const bool super = SodiumIsKeyDown(SODIUM_KEY_LEFT_SUPER) ||
+                       SodiumIsKeyDown(SODIUM_KEY_RIGHT_SUPER);
     if (ctrl != gLastCtrl) {
         io.AddKeyEvent(ImGuiMod_Ctrl, ctrl);
         gLastCtrl = ctrl;
@@ -444,10 +502,14 @@ void SodiumImGuiInit(int darkTheme) {
     }
 
     gLastFocused = SodiumIsWindowFocused() != 0;
-    gLastCtrl = SodiumIsKeyDown(SODIUM_KEY_LEFT_CONTROL) != 0;
-    gLastShift = SodiumIsKeyDown(SODIUM_KEY_LEFT_SHIFT) != 0;
-    gLastAlt = SodiumIsKeyDown(SODIUM_KEY_LEFT_ALT) != 0;
-    gLastSuper = false;
+    gLastCtrl = SodiumIsKeyDown(SODIUM_KEY_LEFT_CONTROL) ||
+                SodiumIsKeyDown(SODIUM_KEY_RIGHT_CONTROL);
+    gLastShift = SodiumIsKeyDown(SODIUM_KEY_LEFT_SHIFT) ||
+                 SodiumIsKeyDown(SODIUM_KEY_RIGHT_SHIFT);
+    gLastAlt = SodiumIsKeyDown(SODIUM_KEY_LEFT_ALT) ||
+               SodiumIsKeyDown(SODIUM_KEY_RIGHT_ALT);
+    gLastSuper = SodiumIsKeyDown(SODIUM_KEY_LEFT_SUPER) ||
+                 SodiumIsKeyDown(SODIUM_KEY_RIGHT_SUPER);
     gLastCursor = ImGuiMouseCursor_COUNT;
     std::memset(gLastMouseDown, 0, sizeof gLastMouseDown);
     std::memset(gLastGamepadDown, 0, sizeof gLastGamepadDown);
