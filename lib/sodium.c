@@ -13923,40 +13923,6 @@ SodiumVec2 SodiumScreenToWorld(SodiumCamera camera, SodiumVec2 position) {
 static const SodiumColor kSodiumGridColor = {120, 126, 145, 255};
 static const float kSodiumNoSpecular[3] = {0.0f, 0.0f, 0.0f};
 
-static SodiumVec3 sodium_vec3_add(SodiumVec3 a, SodiumVec3 b) {
-    const SodiumVec3 result = {a.x + b.x, a.y + b.y, a.z + b.z};
-    return result;
-}
-
-static SodiumVec3 sodium_vec3_sub(SodiumVec3 a, SodiumVec3 b) {
-    const SodiumVec3 result = {a.x - b.x, a.y - b.y, a.z - b.z};
-    return result;
-}
-
-static SodiumVec3 sodium_vec3_scale(SodiumVec3 v, float scale) {
-    const SodiumVec3 result = {v.x * scale, v.y * scale, v.z * scale};
-    return result;
-}
-
-static float sodium_vec3_dot(SodiumVec3 a, SodiumVec3 b) {
-    return a.x * b.x + a.y * b.y + a.z * b.z;
-}
-
-static SodiumVec3 sodium_vec3_cross(SodiumVec3 a, SodiumVec3 b) {
-    const SodiumVec3 result = {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z,
-                               a.x * b.y - a.y * b.x};
-    return result;
-}
-
-static SodiumVec3 sodium_vec3_normalize(SodiumVec3 v) {
-    const float length = sqrtf(sodium_vec3_dot(v, v));
-    if (!(length > SODIUM_MIN_LENGTH)) {
-        const SodiumVec3 zero = {0.0f, 0.0f, 0.0f};
-        return zero;
-    }
-    return sodium_vec3_scale(v, 1.0f / length);
-}
-
 static int sodium_vec3_finite(SodiumVec3 v) {
     return isfinite(v.x) && isfinite(v.y) && isfinite(v.z);
 }
@@ -13969,12 +13935,12 @@ static uint32_t sodium_texture3d_id(SodiumTexture texture) {
 }
 
 static SodiumVec3 sodium_vec3_right(SodiumVec3 forward, SodiumVec3 up) {
-    SodiumVec3 right = sodium_vec3_normalize(sodium_vec3_cross(forward, up));
-    if (sodium_vec3_dot(right, right) < SODIUM_MIN_LENGTH) {
+    SodiumVec3 right = SodiumVec3Normalize(SodiumVec3Cross(forward, up));
+    if (SodiumVec3Dot(right, right) < SODIUM_MIN_LENGTH) {
         const SodiumVec3 fallback =
             fabsf(forward.x) < 0.9f ? (SodiumVec3){1.0f, 0.0f, 0.0f}
                                     : (SodiumVec3){0.0f, 1.0f, 0.0f};
-        right = sodium_vec3_normalize(sodium_vec3_cross(forward, fallback));
+        right = SodiumVec3Normalize(SodiumVec3Cross(forward, fallback));
     }
     return right;
 }
@@ -13992,9 +13958,9 @@ static void sodium_mat4_multiply(const float a[16], const float b[16], float out
 }
 
 static void sodium_look_at(SodiumVec3 eye, SodiumVec3 target, SodiumVec3 up, float out[16]) {
-    const SodiumVec3 forward = sodium_vec3_normalize(sodium_vec3_sub(target, eye));
+    const SodiumVec3 forward = SodiumVec3Normalize(SodiumVec3Subtract(target, eye));
     const SodiumVec3 side = sodium_vec3_right(forward, up);
-    const SodiumVec3 upward = sodium_vec3_cross(side, forward);
+    const SodiumVec3 upward = SodiumVec3Cross(side, forward);
 
     out[0] = side.x;
     out[1] = upward.x;
@@ -14008,9 +13974,9 @@ static void sodium_look_at(SodiumVec3 eye, SodiumVec3 target, SodiumVec3 up, flo
     out[9] = upward.z;
     out[10] = -forward.z;
     out[11] = 0.0f;
-    out[12] = -sodium_vec3_dot(side, eye);
-    out[13] = -sodium_vec3_dot(upward, eye);
-    out[14] = sodium_vec3_dot(forward, eye);
+    out[12] = -SodiumVec3Dot(side, eye);
+    out[13] = -SodiumVec3Dot(upward, eye);
+    out[14] = SodiumVec3Dot(forward, eye);
     out[15] = 1.0f;
 }
 
@@ -14053,7 +14019,7 @@ static void sodium_build_scene3d(const SodiumCamera3D* camera, SodiumScene3D* sc
     }
 
     SodiumVec3 up = camera->up;
-    if (sodium_vec3_dot(up, up) < SODIUM_MIN_LENGTH) {
+    if (SodiumVec3Dot(up, up) < SODIUM_MIN_LENGTH) {
         const SodiumVec3 defaultUp = {0.0f, 1.0f, 0.0f};
         up = defaultUp;
     }
@@ -14852,8 +14818,8 @@ static SodiumVec3 sodium_obj_resolve_normal(const SodiumVec3* normals, const Sod
     if (!ref->hasNormal) {
         return faceNormal;
     }
-    const SodiumVec3 normal = sodium_vec3_normalize(normals[ref->normal]);
-    if (sodium_vec3_dot(normal, normal) < SODIUM_MIN_LENGTH) {
+    const SodiumVec3 normal = SodiumVec3Normalize(normals[ref->normal]);
+    if (SodiumVec3Dot(normal, normal) < SODIUM_MIN_LENGTH) {
         return faceNormal;
     }
     return normal;
@@ -15309,10 +15275,10 @@ static int sodium_parse_obj(const char* fileName, SodiumModelData* model) {
                 const SodiumVec3 point0 = positions[ref0->position];
                 const SodiumVec3 point1 = positions[ref1->position];
                 const SodiumVec3 point2 = positions[ref2->position];
-                const SodiumVec3 edge1 = sodium_vec3_sub(point1, point0);
-                const SodiumVec3 edge2 = sodium_vec3_sub(point2, point0);
-                SodiumVec3 faceNormal = sodium_vec3_normalize(sodium_vec3_cross(edge1, edge2));
-                if (sodium_vec3_dot(faceNormal, faceNormal) < SODIUM_MIN_LENGTH) {
+                const SodiumVec3 edge1 = SodiumVec3Subtract(point1, point0);
+                const SodiumVec3 edge2 = SodiumVec3Subtract(point2, point0);
+                SodiumVec3 faceNormal = SodiumVec3Normalize(SodiumVec3Cross(edge1, edge2));
+                if (SodiumVec3Dot(faceNormal, faceNormal) < SODIUM_MIN_LENGTH) {
                     const SodiumVec3 fallback = {0.0f, 1.0f, 0.0f};
                     faceNormal = fallback;
                 }
@@ -15650,7 +15616,7 @@ static SodiumVec3 sodium_gltf_transform_normal(const float matrix[16], SodiumVec
     const float i = matrix[10];
     const float determinant = a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g);
     if (fabsf(determinant) <= SODIUM_MIN_LENGTH) {
-        return sodium_vec3_normalize(
+        return SodiumVec3Normalize(
             (SodiumVec3){a * normal.x + b * normal.y + c * normal.z,
                          d * normal.x + e * normal.y + f * normal.z,
                          g * normal.x + h * normal.y + i * normal.z});
@@ -15665,7 +15631,7 @@ static SodiumVec3 sodium_gltf_transform_normal(const float matrix[16], SodiumVec
     const float m6 = (b * f - c * e) * inverse;
     const float m7 = (c * d - a * f) * inverse;
     const float m8 = (a * e - b * d) * inverse;
-    return sodium_vec3_normalize(
+    return SodiumVec3Normalize(
         (SodiumVec3){m0 * normal.x + m3 * normal.y + m6 * normal.z,
                      m1 * normal.x + m4 * normal.y + m7 * normal.z,
                      m2 * normal.x + m5 * normal.y + m8 * normal.z});
@@ -16283,9 +16249,9 @@ static int sodium_gltf_add_primitive(SodiumModelData* model, const SodiumGltfPri
             }
         }
         if (primitive->normal < 0) {
-            SodiumVec3 face = sodium_vec3_normalize(sodium_vec3_cross(
-                sodium_vec3_sub(points[1], points[0]), sodium_vec3_sub(points[2], points[0])));
-            if (sodium_vec3_dot(face, face) < SODIUM_MIN_LENGTH) {
+            SodiumVec3 face = SodiumVec3Normalize(SodiumVec3Cross(
+                SodiumVec3Subtract(points[1], points[0]), SodiumVec3Subtract(points[2], points[0])));
+            if (SodiumVec3Dot(face, face) < SODIUM_MIN_LENGTH) {
                 face = (SodiumVec3){0.0f, 1.0f, 0.0f};
             }
             normals[0] = face;
@@ -17840,7 +17806,7 @@ SodiumMesh SodiumGenMeshSphere(float radius, int rings, int slices) {
             const float theta = u * 2.0f * SODIUM_PI;
             const SodiumVec3 normal = {cosf(theta) * sinPhi, cosPhi, sinf(theta) * sinPhi};
             sodium_mesh_set(&mesh, ring * (slices + 1) + slice,
-                            sodium_vec3_scale(normal, radius), normal, (SodiumVec2){u, v});
+                            SodiumVec3Scale(normal, radius), normal, (SodiumVec2){u, v});
         }
     }
     int index = 0;
@@ -18120,9 +18086,9 @@ SodiumMesh SodiumGenMeshHeightmap(SodiumImage heightmap, SodiumVec3 size) {
             const float dz = (float)(front - back) * cellZ;
             const SodiumVec3 slope = {(rightHeight - leftHeight) / (dx > 0.0f ? dx : cellX), 1.0f,
                                       (frontHeight - backHeight) / (dz > 0.0f ? dz : cellZ)};
-            SodiumVec3 normal = sodium_vec3_normalize(
+            SodiumVec3 normal = SodiumVec3Normalize(
                 (SodiumVec3){-slope.x, slope.y, -slope.z});
-            if (!(sodium_vec3_dot(normal, normal) > SODIUM_MIN_LENGTH)) {
+            if (!(SodiumVec3Dot(normal, normal) > SODIUM_MIN_LENGTH)) {
                 normal = (SodiumVec3){0.0f, 1.0f, 0.0f};
             }
             sodium_mesh_set(&mesh, z * width + x, position, normal,
@@ -18350,8 +18316,8 @@ int SodiumGenMeshTangents(SodiumMesh* mesh) {
         const SodiumVec2 uv0 = mesh->texcoords[i0];
         const SodiumVec2 uv1 = mesh->texcoords[i1];
         const SodiumVec2 uv2 = mesh->texcoords[i2];
-        const SodiumVec3 edge1 = sodium_vec3_sub(p1, p0);
-        const SodiumVec3 edge2 = sodium_vec3_sub(p2, p0);
+        const SodiumVec3 edge1 = SodiumVec3Subtract(p1, p0);
+        const SodiumVec3 edge2 = SodiumVec3Subtract(p2, p0);
         const SodiumVec2 delta1 = {uv1.x - uv0.x, uv1.y - uv0.y};
         const SodiumVec2 delta2 = {uv2.x - uv0.x, uv2.y - uv0.y};
         const float determinant = delta1.x * delta2.y - delta2.x * delta1.y;
@@ -18367,27 +18333,27 @@ int SodiumGenMeshTangents(SodiumMesh* mesh) {
             (edge2.x * delta1.x - edge1.x * delta2.x) * inverse,
             (edge2.y * delta1.x - edge1.y * delta2.x) * inverse,
             (edge2.z * delta1.x - edge1.z * delta2.x) * inverse};
-        tangentSum[i0] = sodium_vec3_add(tangentSum[i0], tangent);
-        tangentSum[i1] = sodium_vec3_add(tangentSum[i1], tangent);
-        tangentSum[i2] = sodium_vec3_add(tangentSum[i2], tangent);
-        bitangentSum[i0] = sodium_vec3_add(bitangentSum[i0], bitangent);
-        bitangentSum[i1] = sodium_vec3_add(bitangentSum[i1], bitangent);
-        bitangentSum[i2] = sodium_vec3_add(bitangentSum[i2], bitangent);
+        tangentSum[i0] = SodiumVec3Add(tangentSum[i0], tangent);
+        tangentSum[i1] = SodiumVec3Add(tangentSum[i1], tangent);
+        tangentSum[i2] = SodiumVec3Add(tangentSum[i2], tangent);
+        bitangentSum[i0] = SodiumVec3Add(bitangentSum[i0], bitangent);
+        bitangentSum[i1] = SodiumVec3Add(bitangentSum[i1], bitangent);
+        bitangentSum[i2] = SodiumVec3Add(bitangentSum[i2], bitangent);
     }
     for (int index = 0; index < vertexCount; index++) {
-        SodiumVec3 normal = sodium_vec3_normalize(mesh->normals[index]);
-        if (!(sodium_vec3_dot(normal, normal) > SODIUM_MIN_LENGTH)) {
+        SodiumVec3 normal = SodiumVec3Normalize(mesh->normals[index]);
+        if (!(SodiumVec3Dot(normal, normal) > SODIUM_MIN_LENGTH)) {
             normal = (SodiumVec3){0.0f, 1.0f, 0.0f};
         }
         SodiumVec3 tangent = tangentSum[index];
-        const float projection = sodium_vec3_dot(normal, tangent);
-        tangent = sodium_vec3_sub(tangent, sodium_vec3_scale(normal, projection));
-        tangent = sodium_vec3_normalize(tangent);
-        if (!(sodium_vec3_dot(tangent, tangent) > SODIUM_MIN_LENGTH)) {
+        const float projection = SodiumVec3Dot(normal, tangent);
+        tangent = SodiumVec3Subtract(tangent, SodiumVec3Scale(normal, projection));
+        tangent = SodiumVec3Normalize(tangent);
+        if (!(SodiumVec3Dot(tangent, tangent) > SODIUM_MIN_LENGTH)) {
             tangent = SodiumVec3Perpendicular(normal);
         }
-        const SodiumVec3 cross = sodium_vec3_cross(normal, tangent);
-        const float sign = sodium_vec3_dot(cross, bitangentSum[index]) < 0.0f ? -1.0f : 1.0f;
+        const SodiumVec3 cross = SodiumVec3Cross(normal, tangent);
+        const float sign = SodiumVec3Dot(cross, bitangentSum[index]) < 0.0f ? -1.0f : 1.0f;
         tangents[index] = (SodiumVec4){tangent.x, tangent.y, tangent.z, sign};
     }
     free(tangentSum);
@@ -18493,9 +18459,9 @@ int SodiumExportMesh(SodiumMesh mesh, const char* fileName) {
 }
 
 static SodiumVec3 sodium_mesh_face_normal(SodiumVec3 a, SodiumVec3 b, SodiumVec3 c) {
-    SodiumVec3 normal = sodium_vec3_cross(sodium_vec3_sub(b, a), sodium_vec3_sub(c, a));
-    normal = sodium_vec3_normalize(normal);
-    if (!(sodium_vec3_dot(normal, normal) > SODIUM_MIN_LENGTH)) {
+    SodiumVec3 normal = SodiumVec3Cross(SodiumVec3Subtract(b, a), SodiumVec3Subtract(c, a));
+    normal = SodiumVec3Normalize(normal);
+    if (!(SodiumVec3Dot(normal, normal) > SODIUM_MIN_LENGTH)) {
         normal = (SodiumVec3){0.0f, 1.0f, 0.0f};
     }
     return normal;
@@ -18554,8 +18520,8 @@ static int sodium_mesh_build_vertices(const SodiumMesh* mesh, SodiumVertex3D** o
             const uint32_t sourceIndex = source[corner];
             SodiumVec3 normal = faceNormal;
             if (mesh->normals != NULL) {
-                normal = sodium_vec3_normalize(mesh->normals[sourceIndex]);
-                if (!(sodium_vec3_dot(normal, normal) > SODIUM_MIN_LENGTH)) {
+                normal = SodiumVec3Normalize(mesh->normals[sourceIndex]);
+                if (!(SodiumVec3Dot(normal, normal) > SODIUM_MIN_LENGTH)) {
                     normal = faceNormal;
                 }
             }
@@ -19318,11 +19284,11 @@ static void sodium_rotation3d(SodiumVec3 axis, float angle, float out[9]) {
     out[6] = 0.0f;
     out[7] = 0.0f;
     out[8] = 1.0f;
-    const float axisLength = sqrtf(sodium_vec3_dot(axis, axis));
+    const float axisLength = sqrtf(SodiumVec3Dot(axis, axis));
     if (axisLength <= SODIUM_MIN_LENGTH || angle == 0.0f) {
         return;
     }
-    const SodiumVec3 normalized = sodium_vec3_scale(axis, 1.0f / axisLength);
+    const SodiumVec3 normalized = SodiumVec3Scale(axis, 1.0f / axisLength);
     const float radians = angle * SODIUM_DEGREES_TO_RADIANS;
     const float cosine = cosf(radians);
     const float sine = sinf(radians);
@@ -19445,7 +19411,7 @@ static void sodium_fill_mesh_vertices(const SodiumModelData* data, const SodiumM
                 localNormal.z += delta[5] * weight;
                 delta += 6u;
             }
-            localNormal = sodium_vec3_normalize(localNormal);
+            localNormal = SodiumVec3Normalize(localNormal);
         }
         if (skinnedMesh) {
             float blended[16] = {0};
@@ -19492,8 +19458,8 @@ static void sodium_fill_mesh_vertices(const SodiumModelData* data, const SodiumM
                     tangentSign = -tangentSign;
                 }
                 localPoint = skinnedPoint;
-                localNormal = sodium_vec3_normalize(skinnedNormal);
-                localTangent = sodium_vec3_normalize(skinnedTangent);
+                localNormal = SodiumVec3Normalize(skinnedNormal);
+                localTangent = SodiumVec3Normalize(skinnedTangent);
             }
         }
         if (nodeMatrix != NULL) {
@@ -19509,7 +19475,7 @@ static void sodium_fill_mesh_vertices(const SodiumModelData* data, const SodiumM
             }
             localPoint = sodium_gltf_transform_point(nodeMatrix, localPoint);
             localNormal = sodium_gltf_transform_normal(nodeMatrix, localNormal);
-            localTangent = sodium_vec3_normalize(transformedTangent);
+            localTangent = SodiumVec3Normalize(transformedTangent);
         }
         const SodiumVec3 point =
             !applyTransform ? localPoint
@@ -19813,7 +19779,7 @@ void SodiumDrawModelInstanced(SodiumModel model, const SodiumInstance3D* instanc
     for (int index = 0; index < count; index++) {
         const SodiumInstance3D* instance = &instances[index];
         float rotation[4] = {0.0f, 0.0f, 0.0f, 1.0f};
-        const float axisLength = sqrtf(sodium_vec3_dot(instance->rotationAxis,
+        const float axisLength = sqrtf(SodiumVec3Dot(instance->rotationAxis,
                                                        instance->rotationAxis));
         if (axisLength > SODIUM_MIN_LENGTH && fabsf(instance->rotationAngle) > 0.0f) {
             const float radians = instance->rotationAngle * SODIUM_DEGREES_TO_RADIANS * 0.5f;
@@ -20108,8 +20074,8 @@ static SodiumAnimationKey sodium_animation_sample(const SodiumAnimationTrack* tr
         first->axis.x + (second->axis.x - first->axis.x) * amount,
         first->axis.y + (second->axis.y - first->axis.y) * amount,
         first->axis.z + (second->axis.z - first->axis.z) * amount};
-    axis = sodium_vec3_normalize(axis);
-    if (sodium_vec3_dot(axis, axis) < SODIUM_MIN_LENGTH) {
+    axis = SodiumVec3Normalize(axis);
+    if (SodiumVec3Dot(axis, axis) < SODIUM_MIN_LENGTH) {
         axis = second->axis;
     }
     key.axis = axis;
@@ -20155,10 +20121,10 @@ void SodiumDrawModelAnimated(SodiumModel model, SodiumModelAnimation animation, 
         sodium_mat3_multiply(globalRotation, localRotation, combinedRotation);
         const float combinedScale = scale * key.scale;
         const SodiumVec3 scaledTranslation =
-            sodium_vec3_scale(key.translation, scale);
+            SodiumVec3Scale(key.translation, scale);
         const SodiumVec3 positionOffset =
             sodium_mat3_apply(globalRotation, scaledTranslation);
-        const SodiumVec3 combinedPosition = sodium_vec3_add(position, positionOffset);
+        const SodiumVec3 combinedPosition = SodiumVec3Add(position, positionOffset);
         if (customVertex) {
             if (!sodium_emit_model_mesh(data, mesh, combinedPosition, combinedRotation,
                                         combinedScale, tint, 0, 0, 1)) {
@@ -20193,7 +20159,7 @@ int SodiumSetLightDirection3D(SodiumVec3 direction) {
         return 0;
     }
     if (!sodium_vec3_finite(direction) ||
-        sodium_vec3_dot(direction, direction) < SODIUM_MIN_LENGTH) {
+        SodiumVec3Dot(direction, direction) < SODIUM_MIN_LENGTH) {
         sodium_set_error("light direction must be finite and non-zero");
         return 0;
     }
@@ -20415,8 +20381,8 @@ static SodiumVec3 sodium_sphere_direction(float phi, float theta) {
 
 static SodiumVec3 sodium_sphere_position(SodiumVec3 center, float radius, float phi,
                                          float theta) {
-    return sodium_vec3_add(center,
-                           sodium_vec3_scale(sodium_sphere_direction(phi, theta), radius));
+    return SodiumVec3Add(center,
+                           SodiumVec3Scale(sodium_sphere_direction(phi, theta), radius));
 }
 
 static SodiumVec3 sodium_sphere_point(SodiumVec3 center, float radius, float phi, float theta,
@@ -20851,7 +20817,7 @@ void SodiumDrawCapsule(SodiumVec3 start, SodiumVec3 end, float radius, int rings
                             SodiumVec3Add(SodiumVec3Scale(right, cosf(thetas[t]) * sinf(phis[p])),
                                           SodiumVec3Scale(up, sinf(thetas[t]) * sinf(phis[p])));
                         normals[corner] = SodiumVec3Add(
-                            sodium_vec3_scale(axis, directionSign * cosf(phis[p])), radial);
+                            SodiumVec3Scale(axis, directionSign * cosf(phis[p])), radial);
                         points[corner] = SodiumVec3Add(center, SodiumVec3Scale(normals[corner],
                                                                                 radius));
                         corner++;
@@ -20973,12 +20939,12 @@ void SodiumDrawPoint3D(SodiumVec3 position, SodiumColor color) {
     const SodiumVec3 x = {SODIUM_POINT3D_RADIUS, 0.0f, 0.0f};
     const SodiumVec3 y = {0.0f, SODIUM_POINT3D_RADIUS, 0.0f};
     const SodiumVec3 z = {0.0f, 0.0f, SODIUM_POINT3D_RADIUS};
-    vertices[0] = sodium_make_vertex3d(sodium_vec3_sub(position, x), up, color);
-    vertices[1] = sodium_make_vertex3d(sodium_vec3_add(position, x), up, color);
-    vertices[2] = sodium_make_vertex3d(sodium_vec3_sub(position, y), up, color);
-    vertices[3] = sodium_make_vertex3d(sodium_vec3_add(position, y), up, color);
-    vertices[4] = sodium_make_vertex3d(sodium_vec3_sub(position, z), up, color);
-    vertices[5] = sodium_make_vertex3d(sodium_vec3_add(position, z), up, color);
+    vertices[0] = sodium_make_vertex3d(SodiumVec3Subtract(position, x), up, color);
+    vertices[1] = sodium_make_vertex3d(SodiumVec3Add(position, x), up, color);
+    vertices[2] = sodium_make_vertex3d(SodiumVec3Subtract(position, y), up, color);
+    vertices[3] = sodium_make_vertex3d(SodiumVec3Add(position, y), up, color);
+    vertices[4] = sodium_make_vertex3d(SodiumVec3Subtract(position, z), up, color);
+    vertices[5] = sodium_make_vertex3d(SodiumVec3Add(position, z), up, color);
 }
 
 void SodiumDrawBoundingBox(SodiumBoundingBox box, SodiumColor color) {
@@ -21044,17 +21010,17 @@ void SodiumDrawBillboard(SodiumCamera3D camera, SodiumTexture texture, SodiumVec
         return;
     }
     const SodiumVec3 forward =
-        sodium_vec3_normalize(sodium_vec3_sub(position, camera.position));
-    if (sodium_vec3_dot(forward, forward) < SODIUM_MIN_LENGTH) {
+        SodiumVec3Normalize(SodiumVec3Subtract(position, camera.position));
+    if (SodiumVec3Dot(forward, forward) < SODIUM_MIN_LENGTH) {
         return;
     }
-    SodiumVec3 up = sodium_vec3_normalize(camera.up);
-    if (sodium_vec3_dot(up, up) < SODIUM_MIN_LENGTH) {
+    SodiumVec3 up = SodiumVec3Normalize(camera.up);
+    if (SodiumVec3Dot(up, up) < SODIUM_MIN_LENGTH) {
         const SodiumVec3 defaultUp = {0.0f, 1.0f, 0.0f};
         up = defaultUp;
     }
     const SodiumVec3 right = sodium_vec3_right(forward, up);
-    const SodiumVec3 quadUp = sodium_vec3_cross(right, forward);
+    const SodiumVec3 quadUp = SodiumVec3Cross(right, forward);
     SodiumVertex3D* vertices =
         sodium_allocate_vertices3D(6, SODIUM_RANGE_3D_TRIANGLES, sodium_texture3d_id(texture),
                                    kSodiumNoSpecular, SODIUM_DEFAULT_SHININESS);
@@ -21062,14 +21028,14 @@ void SodiumDrawBillboard(SodiumCamera3D camera, SodiumTexture texture, SodiumVec
         return;
     }
 
-    const SodiumVec3 offsetRight = sodium_vec3_scale(right, size * 0.5f);
-    const SodiumVec3 offsetUp = sodium_vec3_scale(quadUp, size * 0.5f);
-    const SodiumVec3 topLeft = sodium_vec3_sub(sodium_vec3_add(position, offsetUp), offsetRight);
-    const SodiumVec3 topRight = sodium_vec3_add(position, sodium_vec3_add(offsetUp, offsetRight));
+    const SodiumVec3 offsetRight = SodiumVec3Scale(right, size * 0.5f);
+    const SodiumVec3 offsetUp = SodiumVec3Scale(quadUp, size * 0.5f);
+    const SodiumVec3 topLeft = SodiumVec3Subtract(SodiumVec3Add(position, offsetUp), offsetRight);
+    const SodiumVec3 topRight = SodiumVec3Add(position, SodiumVec3Add(offsetUp, offsetRight));
     const SodiumVec3 bottomRight =
-        sodium_vec3_sub(position, sodium_vec3_sub(offsetUp, offsetRight));
+        SodiumVec3Subtract(position, SodiumVec3Subtract(offsetUp, offsetRight));
     const SodiumVec3 bottomLeft =
-        sodium_vec3_sub(position, sodium_vec3_add(offsetUp, offsetRight));
+        SodiumVec3Subtract(position, SodiumVec3Add(offsetUp, offsetRight));
 
     vertices[0] =
         sodium_make_vertex3d_uv(topLeft, forward,
@@ -21109,17 +21075,17 @@ SodiumRay3D SodiumGetScreenToWorldRay(SodiumVec2 position, SodiumCamera3D camera
     }
 
     const SodiumVec3 forward =
-        sodium_vec3_normalize(sodium_vec3_sub(camera.target, camera.position));
-    if (sodium_vec3_dot(forward, forward) < SODIUM_MIN_LENGTH) {
+        SodiumVec3Normalize(SodiumVec3Subtract(camera.target, camera.position));
+    if (SodiumVec3Dot(forward, forward) < SODIUM_MIN_LENGTH) {
         return ray;
     }
-    SodiumVec3 up = sodium_vec3_normalize(camera.up);
-    if (sodium_vec3_dot(up, up) < SODIUM_MIN_LENGTH) {
+    SodiumVec3 up = SodiumVec3Normalize(camera.up);
+    if (SodiumVec3Dot(up, up) < SODIUM_MIN_LENGTH) {
         const SodiumVec3 defaultUp = {0.0f, 1.0f, 0.0f};
         up = defaultUp;
     }
     const SodiumVec3 right = sodium_vec3_right(forward, up);
-    const SodiumVec3 cameraUp = sodium_vec3_cross(right, forward);
+    const SodiumVec3 cameraUp = SodiumVec3Cross(right, forward);
 
     float fovy = camera.fovy;
     if (!(fovy > 0.0f) || !isfinite(fovy)) {
@@ -21134,16 +21100,16 @@ SodiumRay3D SodiumGetScreenToWorldRay(SodiumVec2 position, SodiumCamera3D camera
     if (camera.projection == SODIUM_PROJECTION_ORTHOGRAPHIC) {
         const float halfHeight = fovy * 0.5f;
         const float halfWidth = halfHeight * aspect;
-        ray.origin = sodium_vec3_add(
-            sodium_vec3_add(camera.position, sodium_vec3_scale(right, ndcX * halfWidth)),
-            sodium_vec3_scale(cameraUp, -ndcY * halfHeight));
+        ray.origin = SodiumVec3Add(
+            SodiumVec3Add(camera.position, SodiumVec3Scale(right, ndcX * halfWidth)),
+            SodiumVec3Scale(cameraUp, -ndcY * halfHeight));
         ray.direction = forward;
     } else {
         const float tanHalf = tanf(fovy * 0.5f * SODIUM_DEGREES_TO_RADIANS);
-        const SodiumVec3 direction = sodium_vec3_add(
-            sodium_vec3_add(forward, sodium_vec3_scale(right, ndcX * aspect * tanHalf)),
-            sodium_vec3_scale(cameraUp, -ndcY * tanHalf));
-        ray.direction = sodium_vec3_normalize(direction);
+        const SodiumVec3 direction = SodiumVec3Add(
+            SodiumVec3Add(forward, SodiumVec3Scale(right, ndcX * aspect * tanHalf)),
+            SodiumVec3Scale(cameraUp, -ndcY * tanHalf));
+        ray.direction = SodiumVec3Normalize(direction);
     }
     return ray;
 }
