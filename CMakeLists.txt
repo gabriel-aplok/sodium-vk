@@ -355,6 +355,9 @@ if(SODIUM_BUILD_TESTS)
     add_executable(test_cpp tests/test_cpp.cpp)
     target_link_libraries(test_cpp PRIVATE sodium::sodium ${SODIUM_MATH_LIB})
 
+    add_executable(test_imgui tests/test_imgui.cpp)
+    target_link_libraries(test_imgui PRIVATE sodium::imgui ${SODIUM_MATH_LIB})
+
     if(UNIX)
         add_executable(test_oom tests/test_oom.c)
         target_link_libraries(test_oom PRIVATE sodium::sodium ${SODIUM_MATH_LIB})
@@ -382,6 +385,8 @@ if(SODIUM_BUILD_TESTS)
     add_test(NAME text_input COMMAND test_text_input)
     add_test(NAME input COMMAND test_input)
     add_test(NAME cpp COMMAND test_cpp)
+    add_test(NAME imgui COMMAND
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/run_test.sh $<TARGET_FILE:test_imgui>)
     if(UNIX)
         add_test(NAME oom COMMAND test_oom)
     endif()

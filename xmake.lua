@@ -219,6 +219,14 @@ target("test_input")
         add_links("m")
     end
 
+target("test_imgui")
+    set_kind("binary")
+    add_files("tests/test_imgui.cpp")
+    add_deps("sodium_imgui")
+    if not windows then
+        add_links("m")
+    end
+
 target("test_cpp")
     set_kind("binary")
     set_languages("c++20")
