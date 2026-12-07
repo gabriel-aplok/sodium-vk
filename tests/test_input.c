@@ -483,6 +483,27 @@ static void test_directory(void) {
     rmdir(directory);
 }
 
+static void test_keyboard_events(void) {
+    CHECK(SodiumInitWindow(160, 120, "sodium key test"));
+    if (!SodiumIsWindowReady()) {
+        return;
+    }
+    for (int key = SODIUM_KEY_APOSTROPHE; key < SODIUM_KEY_COUNT; key++) {
+        SodiumAutomationEvent event;
+        memset(&event, 0, sizeof event);
+        event.type = SODIUM_AUTOMATION_KEY_DOWN;
+        event.key = key;
+        CHECK(SodiumReplayAutomationEvent(&event));
+        (void)SodiumWindowShouldClose();
+        CHECK(SodiumIsKeyPressed((SodiumKey)key));
+        event.type = SODIUM_AUTOMATION_KEY_UP;
+        CHECK(SodiumReplayAutomationEvent(&event));
+        (void)SodiumWindowShouldClose();
+        CHECK(!SodiumIsKeyDown((SodiumKey)key));
+    }
+    SodiumCloseWindow();
+}
+
 int main(void) {
     test_window_uninitialized();
     test_input_map();
@@ -495,5 +516,6 @@ int main(void) {
     test_text_helpers();
     test_random_sequence();
     test_directory();
+    test_keyboard_events();
     return test_finish("input");
 }
