@@ -525,6 +525,10 @@ codepoint boundaries.
 current key state. `SodiumGetKeyPressed` drains a queue of keys in the order they
 were pressed. The mouse variants work the same way.
 
+`SodiumKey` covers letters, digits, punctuation, function keys, keypad keys,
+navigation keys, and both sides of the four modifier keys. Printable characters
+come from `SodiumGetCharPressed`, not from the key state.
+
 `SodiumInputMap` maps abstract action ids to keys, gamepad buttons, and gamepad
 axes. An action can have multiple bindings. Axis bindings take a deadzone and
 report a signed analog value. `SodiumGetActionValue` returns digital 1 for keys
