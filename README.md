@@ -8,6 +8,7 @@ some extras like audio. It is not a game engine.
 - Input, gestures, text input, timers, tweens, math, collision, spatial grid.
 - Audio in its own library, so the renderer never pulls it in.
 - Generated .NET 10 bindings in `bindings/`.
+- Optional Dear ImGui backend in `extensions/imgui/`.
 
 ## Install dependencies
 
@@ -56,6 +57,7 @@ int main(void) {
   Windows cross-build, tests, benchmark, packaging, release.
 - [docs/api.md](docs/api.md): full function list and per-area notes.
 - [docs/csharp.md](docs/csharp.md): .NET bindings, generator, packing, macOS.
+- [extensions/imgui/README.md](extensions/imgui/README.md): optional ImGui backend.
 - [android/README.md](android/README.md): test app for Android arm64 devices.
 - [CONTRIBUTING.md](CONTRIBUTING.md): scope, style, and commit rules.
 
