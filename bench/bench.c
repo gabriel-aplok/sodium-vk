@@ -1,5 +1,7 @@
 #include <sodium.h>
 
+#include "../examples/particles.h"
+
 #include <SDL3/SDL.h>
 
 #include <math.h>
@@ -201,7 +203,7 @@ int main(int argc, char** argv) {
     g_sink = accum;
     report("ease value", easeOperations, elapsedMs(start, end), easeLimit);
 
-    SodiumParticle particles[256];
+    ExampleParticle particles[256];
     for (int index = 0; index < 256; index++) {
         particles[index].position = (SodiumVec2){0.0f, 0.0f};
         particles[index].velocity = (SodiumVec2){10.0f, -20.0f};
@@ -212,7 +214,7 @@ int main(int argc, char** argv) {
     const int particleBatches = 20000;
     start = now();
     for (int index = 0; index < particleBatches; index++) {
-        SodiumUpdateParticles(particles, 256, (SodiumVec2){0.0f, 50.0f}, 0.9f, 1.0f / 60.0f);
+        example_update_particle_array(particles, 256, (SodiumVec2){0.0f, 50.0f}, 0.9f, 1.0f / 60.0f);
     }
     end = now();
     report("particles", particleBatches * 256, elapsedMs(start, end), particleLimit);

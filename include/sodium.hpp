@@ -74,9 +74,6 @@ using SpriteSheet = SodiumSpriteSheet;
 using SpriteAnimation = SodiumSpriteAnimation;
 using SpritePlayer = SodiumSpritePlayer;
 using SpriteClip = SodiumSpriteClip;
-using Particle = SodiumParticle;
-using ParticleEmitter = SodiumParticleEmitter;
-using ParticleSystem = SodiumParticleSystem;
 
 inline constexpr TextAlign TextLeft = SODIUM_TEXT_LEFT;
 inline constexpr TextAlign TextCenter = SODIUM_TEXT_CENTER;
@@ -553,37 +550,6 @@ inline const char* animationStateName(const AnimationStateMachine* machine, int 
 }
 inline bool isAnimationStateFinished(const AnimationStateMachine* machine) {
     return SodiumIsAnimationStateFinished(machine) != 0;
-}
-inline void updateParticles(Particle* particles, int count, Vec2 gravity, float drag,
-                            float deltaTime) {
-    SodiumUpdateParticles(particles, count, gravity, drag, deltaTime);
-}
-inline void drawParticles(const Particle* particles, int count) {
-    SodiumDrawParticles(particles, count);
-}
-inline ParticleSystem* createParticleSystem(int capacity) {
-    return SodiumCreateParticleSystem(capacity);
-}
-inline void destroyParticleSystem(ParticleSystem* system) {
-    SodiumDestroyParticleSystem(system);
-}
-inline void setParticleEmitter(ParticleSystem* system, ParticleEmitter emitter) {
-    SodiumSetParticleEmitter(system, emitter);
-}
-inline void setParticlePhysics(ParticleSystem* system, Vec2 gravity, float drag) {
-    SodiumSetParticlePhysics(system, gravity, drag);
-}
-inline void emitParticles(ParticleSystem* system, int count) {
-    SodiumEmitParticles(system, count);
-}
-inline void updateParticleSystem(ParticleSystem* system, float deltaTime) {
-    SodiumUpdateParticleSystem(system, deltaTime);
-}
-inline void drawParticleSystem(const ParticleSystem* system) {
-    SodiumDrawParticleSystem(system);
-}
-inline int particleCount(const ParticleSystem* system) {
-    return SodiumGetParticleCount(system);
 }
 inline void drawNineSlice(Texture texture, Rectangle dest, float border, Color tint) {
     SodiumDrawNineSlice(texture, dest, border, tint);

@@ -1,4 +1,5 @@
 #include <sodium.h>
+#include "particles.h"
 #include <sodium_audio.h>
 
 #include <math.h>
@@ -108,7 +109,7 @@ int main(int argc, char** argv) {
     int musicPlaying = music.id != 0;
 
     Orb orbs[ORB_COUNT];
-    SodiumParticleSystem* particles = SodiumCreateParticleSystem(PARTICLE_CAPACITY);
+    ExampleParticleSystem* particles = example_create_particles(PARTICLE_CAPACITY);
 
     float playerX = WORLD_WIDTH * 0.5f;
     float playerY = WORLD_HEIGHT * 0.5f;
@@ -184,7 +185,7 @@ int main(int argc, char** argv) {
             playerY = WORLD_HEIGHT - WORLD_MARGIN;
         }
 
-        SodiumParticleEmitter emitter;
+        ExampleParticleEmitter emitter;
         memset(&emitter, 0, sizeof emitter);
         if (moveLength > 0.001f || fabsf(playerVX) + fabsf(playerVY) > 20.0f) {
             emitter.position.x = playerX - cosf(playerAngle * 0.0174533f) * 12.0f;
@@ -207,8 +208,8 @@ int main(int argc, char** argv) {
             emitter.sizeMax = 4.5f;
             emitter.color = (SodiumColor){90, 180, 255, 210};
         }
-        SodiumSetParticleEmitter(particles, emitter);
-        SodiumUpdateParticleSystem(particles, delta);
+        example_set_particle_emitter(particles, emitter);
+        example_update_particles(particles, delta);
 
         for (int index = 0; index < ORB_COUNT; index++) {
             Orb* orb = &orbs[index];
@@ -288,7 +289,7 @@ int main(int argc, char** argv) {
                                  (SodiumColor){60, 68, 90, 255});
 
         SodiumSetBlendMode(SODIUM_BLEND_ADDITIVE);
-        SodiumDrawParticleSystem(particles);
+        example_draw_particles(particles);
         const float time = (float)SodiumGetTime();
         for (int index = 0; index < ORB_COUNT; index++) {
             const Orb* orb = &orbs[index];
@@ -365,7 +366,7 @@ int main(int argc, char** argv) {
     if (music.id != 0) {
         SodiumUnloadMusic(music);
     }
-    SodiumDestroyParticleSystem(particles);
+    example_destroy_particles(particles);
     if (audioReady) {
         SodiumAudioShutdown();
     }

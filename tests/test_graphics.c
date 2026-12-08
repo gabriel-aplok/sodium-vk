@@ -1,5 +1,7 @@
 #include "test.h"
 
+#include "../examples/particles.h"
+
 #include <sodium.h>
 
 #include <SDL3_image/SDL_image.h>
@@ -956,7 +958,7 @@ static void test_sprite_animation(void) {
 }
 
 static void test_particles(void) {
-    SodiumParticle particles[2];
+    ExampleParticle particles[2];
     memset(particles, 0, sizeof particles);
     particles[0].position = (SodiumVec2){0.0f, 0.0f};
     particles[0].velocity = (SodiumVec2){10.0f, 0.0f};
@@ -968,7 +970,7 @@ static void test_particles(void) {
     particles[1].maxLife = 0.05f;
     particles[1].size = 2.0f;
     particles[1].color = (SodiumColor){255, 255, 255, 255};
-    SodiumUpdateParticles(particles, 2, (SodiumVec2){0.0f, 100.0f}, 1.0f, 0.1f);
+    example_update_particle_array(particles, 2, (SodiumVec2){0.0f, 100.0f}, 1.0f, 0.1f);
     CHECK_NEAR(particles[0].position.x, 1.0, 0.001);
     CHECK_NEAR(particles[0].position.y, 1.0, 0.001);
     CHECK_NEAR(particles[0].velocity.y, 10.0, 0.001);
@@ -977,12 +979,12 @@ static void test_particles(void) {
 }
 
 static void test_particle_system(void) {
-    SodiumParticleSystem* system = SodiumCreateParticleSystem(8);
+    ExampleParticleSystem* system = example_create_particles(8);
     CHECK(system != NULL);
     if (system == NULL) {
         return;
     }
-    SodiumParticleEmitter emitter;
+    ExampleParticleEmitter emitter;
     memset(&emitter, 0, sizeof emitter);
     emitter.position = (SodiumVec2){10.0f, 20.0f};
     emitter.velocity = (SodiumVec2){0.0f, -50.0f};
@@ -993,24 +995,24 @@ static void test_particle_system(void) {
     emitter.sizeMin = 1.0f;
     emitter.sizeMax = 3.0f;
     emitter.color = (SodiumColor){255, 200, 100, 255};
-    SodiumSetParticleEmitter(system, emitter);
-    SodiumSetParticlePhysics(system, (SodiumVec2){0.0f, 100.0f}, 0.5f);
-    SodiumEmitParticles(system, 3);
-    CHECK(SodiumGetParticleCount(system) == 3);
-    SodiumUpdateParticleSystem(system, 0.25f);
-    CHECK(SodiumGetParticleCount(system) == 4);
-    SodiumUpdateParticleSystem(system, 1.0f);
-    CHECK(SodiumGetParticleCount(system) <= 8);
-    SodiumUpdateParticleSystem(system, 1.0e20f);
-    CHECK(SodiumGetParticleCount(system) <= 8);
-    SodiumDrawParticleSystem(system);
-    SodiumDestroyParticleSystem(system);
-    CHECK(SodiumCreateParticleSystem(0) == NULL);
+    example_set_particle_emitter(system, emitter);
+    example_set_particle_physics(system, (SodiumVec2){0.0f, 100.0f}, 0.5f);
+    example_emit_particles(system, 3);
+    CHECK(example_particle_count(system) == 3);
+    example_update_particles(system, 0.25f);
+    CHECK(example_particle_count(system) == 4);
+    example_update_particles(system, 1.0f);
+    CHECK(example_particle_count(system) <= 8);
+    example_update_particles(system, 1.0e20f);
+    CHECK(example_particle_count(system) <= 8);
+    example_draw_particles(system);
+    example_destroy_particles(system);
+    CHECK(example_create_particles(0) == NULL);
 }
 
 static void draw_effects(SodiumTexture spriteSheet, SodiumTexture panel,
                          const SodiumSpriteAnimation* animation, SodiumSpritePlayer* player,
-                         SodiumParticle* particles, float deltaTime) {
+                         ExampleParticle* particles, float deltaTime) {
     SodiumUpdateSpriteAnimation(player, animation, deltaTime);
     SodiumDrawSpriteAnimation(spriteSheet, animation, player, (SodiumRectangle){430.0f, 300.0f, 96.0f, 48.0f},
                               (SodiumVec2){48.0f, 24.0f}, (float)SodiumGetTime() * 40.0f, 0, 0,
@@ -1035,7 +1037,7 @@ static void draw_effects(SodiumTexture spriteSheet, SodiumTexture panel,
                           6.0f, 3.0f, (SodiumVec2){60.0f, 40.0f}, 12.0f,
                           (SodiumColor){255, 255, 255, 255});
     SodiumSetBlendMode(SODIUM_BLEND_ADDITIVE);
-    SodiumDrawParticles(particles, PARTICLE_COUNT);
+    example_draw_particle_array(particles, PARTICLE_COUNT);
     SodiumSetBlendMode(SODIUM_BLEND_ALPHA);
 }
 
@@ -2310,7 +2312,7 @@ int main(int argc, char** argv) {
     SodiumSpritePlayer player;
     SodiumPlaySpriteAnimation(&player, &animation);
 
-    SodiumParticle particles[PARTICLE_COUNT];
+    ExampleParticle particles[PARTICLE_COUNT];
     memset(particles, 0, sizeof particles);
     for (int index = 0; index < PARTICLE_COUNT; index++) {
         particles[index].position = (SodiumVec2){460.0f + (float)(index % 8) * 6.0f,
@@ -2825,7 +2827,7 @@ int main(int argc, char** argv) {
         memset(longPath, 'a', sizeof longPath - 1);
         longPath[sizeof longPath - 1] = '\0';
         CHECK(!SodiumTakeScreenshot(longPath));
-        SodiumUpdateParticles(particles, PARTICLE_COUNT, (SodiumVec2){0.0f, 120.0f}, 0.9f,
+        example_update_particle_array(particles, PARTICLE_COUNT, (SodiumVec2){0.0f, 120.0f}, 0.9f,
                               1.0f / 60.0f);
 
         if (frame == 0) {

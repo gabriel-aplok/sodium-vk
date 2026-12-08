@@ -1,5 +1,7 @@
 #include "test.h"
 
+#include "../examples/particles.h"
+
 #include <sodium.h>
 
 static unsigned int seed = 123456789u;
@@ -166,7 +168,7 @@ int main(void) {
         pixels[i * 4 + 3] = 255;
     }
     SodiumTexture texture = SodiumLoadTextureFromMemory(pixels, 8, 8);
-    SodiumParticleSystem* system = SodiumCreateParticleSystem(16);
+    ExampleParticleSystem* system = example_create_particles(16);
     char fuzzText[64];
     SodiumTextInput fuzzInput;
     SodiumInitTextInput(&fuzzInput, fuzzText, (int)sizeof fuzzText, 1);
@@ -281,7 +283,7 @@ int main(void) {
                                  (SodiumTextAlign)(int)range(-1, 4)};
         SodiumDrawTextStyle(text, weird(), weird(), style, (SodiumColor){230, 230, 230, 255});
 
-        SodiumParticleEmitter emitter;
+        ExampleParticleEmitter emitter;
         emitter.position = (SodiumVec2){weird(), weird()};
         emitter.velocity = (SodiumVec2){weird(), weird()};
         emitter.spread = (SodiumVec2){weird(), weird()};
@@ -291,12 +293,12 @@ int main(void) {
         emitter.sizeMin = weird();
         emitter.sizeMax = weird();
         emitter.color = (SodiumColor){200, 100, 50, 200};
-        SodiumSetParticleEmitter(system, emitter);
-        SodiumSetParticlePhysics(system, (SodiumVec2){weird(), weird()}, weird());
-        SodiumEmitParticles(system, (int)range(-2, 20));
-        SodiumUpdateParticleSystem(system, weird());
+        example_set_particle_emitter(system, emitter);
+        example_set_particle_physics(system, (SodiumVec2){weird(), weird()}, weird());
+        example_emit_particles(system, (int)range(-2, 20));
+        example_update_particles(system, weird());
         SodiumSetBlendMode(SODIUM_BLEND_ADDITIVE);
-        SodiumDrawParticleSystem(system);
+        example_draw_particles(system);
         SodiumSetBlendMode(SODIUM_BLEND_ALPHA);
 
         SodiumEndDrawing();
@@ -324,11 +326,11 @@ int main(void) {
     SodiumUnloadRenderTarget((SodiumRenderTarget){999});
     SodiumSaveImage("sodium_fuzz_invalid.png", 2, 2, (SodiumPixelFormat)999, pixels);
     SodiumSaveImage(NULL, 2, 2, SODIUM_PIXEL_BGRA8, pixels);
-    SodiumDestroyParticleSystem(NULL);
-    SodiumDrawParticleSystem(NULL);
-    SodiumGetParticleCount(NULL);
+    example_destroy_particles(NULL);
+    example_draw_particles(NULL);
+    example_particle_count(NULL);
 
-    SodiumDestroyParticleSystem(system);
+    example_destroy_particles(system);
     if (texture.id != 0) SodiumUnloadTexture(texture);
     SodiumCloseWindow();
     return test_finish("fuzz");

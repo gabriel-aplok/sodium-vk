@@ -526,36 +526,6 @@ public unsafe partial struct SodiumModelAnimation
 }
 
 [StructLayout(LayoutKind.Sequential)]
-public unsafe partial struct SodiumParticle
-{
-    public SodiumVec2 position;
-    public SodiumVec2 velocity;
-    public SodiumColor color;
-    public float size;
-    public float life;
-    public float maxLife;
-}
-
-[StructLayout(LayoutKind.Sequential)]
-public unsafe partial struct SodiumParticleEmitter
-{
-    public SodiumVec2 position;
-    public SodiumVec2 velocity;
-    public SodiumVec2 spread;
-    public float rate;
-    public float lifeMin;
-    public float lifeMax;
-    public float sizeMin;
-    public float sizeMax;
-    public SodiumColor color;
-}
-
-[StructLayout(LayoutKind.Sequential)]
-public unsafe partial struct SodiumParticleSystem
-{
-}
-
-[StructLayout(LayoutKind.Sequential)]
 public unsafe partial struct SodiumPassOptions
 {
     public int clearColor;
@@ -898,9 +868,6 @@ public static partial nint SodiumCreateContext();
 [LibraryImport("sodium", EntryPoint = "SodiumCreateInputMap")]
 [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
 public static partial nint SodiumCreateInputMap(int actionCount);
-[LibraryImport("sodium", EntryPoint = "SodiumCreateParticleSystem")]
-[UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
-public static partial nint SodiumCreateParticleSystem(int capacity);
 [LibraryImport("sodium", EntryPoint = "SodiumCreateSettings")]
 [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
 public static partial nint SodiumCreateSettings();
@@ -931,9 +898,6 @@ public static unsafe partial void SodiumDestroyContext(SodiumContext* context);
 [LibraryImport("sodium", EntryPoint = "SodiumDestroyInputMap")]
 [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
 public static unsafe partial void SodiumDestroyInputMap(SodiumInputMap* map);
-[LibraryImport("sodium", EntryPoint = "SodiumDestroyParticleSystem")]
-[UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
-public static unsafe partial void SodiumDestroyParticleSystem(SodiumParticleSystem* system);
 [LibraryImport("sodium", EntryPoint = "SodiumDestroySettings")]
 [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
 public static unsafe partial void SodiumDestroySettings(SodiumSettings* settings);
@@ -1042,12 +1006,6 @@ public static partial void SodiumDrawNineSlice(SodiumTexture texture, SodiumRect
 [LibraryImport("sodium", EntryPoint = "SodiumDrawNineSliceEx")]
 [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
 public static partial void SodiumDrawNineSliceEx(SodiumTexture texture, SodiumRectangle source, SodiumRectangle dest, float left, float top, float right, float bottom, SodiumVec2 origin, float rotation, SodiumColor tint);
-[LibraryImport("sodium", EntryPoint = "SodiumDrawParticleSystem")]
-[UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
-public static unsafe partial void SodiumDrawParticleSystem(SodiumParticleSystem* system);
-[LibraryImport("sodium", EntryPoint = "SodiumDrawParticles")]
-[UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
-public static unsafe partial void SodiumDrawParticles(SodiumParticle* particles, int count);
 [LibraryImport("sodium", EntryPoint = "SodiumDrawPlane3D")]
 [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
 public static partial void SodiumDrawPlane3D(SodiumVec3 center, SodiumVec2 size, SodiumTexture texture, SodiumColor tint);
@@ -1192,9 +1150,6 @@ public static unsafe partial void SodiumDrawTriangleStrip3D(SodiumVec3* points, 
 [LibraryImport("sodium", EntryPoint = "SodiumEaseValue")]
 [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
 public static partial float SodiumEaseValue(SodiumEase ease, float t);
-[LibraryImport("sodium", EntryPoint = "SodiumEmitParticles")]
-[UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
-public static unsafe partial void SodiumEmitParticles(SodiumParticleSystem* system, int count);
 [LibraryImport("sodium", EntryPoint = "SodiumEndCamera")]
 [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
 public static partial void SodiumEndCamera();
@@ -1498,9 +1453,6 @@ public static partial SodiumVec2 SodiumGetMousePosition();
 [LibraryImport("sodium", EntryPoint = "SodiumGetMouseWheel")]
 [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
 public static partial float SodiumGetMouseWheel();
-[LibraryImport("sodium", EntryPoint = "SodiumGetParticleCount")]
-[UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
-public static unsafe partial int SodiumGetParticleCount(SodiumParticleSystem* system);
 [LibraryImport("sodium", EntryPoint = "SodiumGetPrefPath", StringMarshalling = StringMarshalling.Utf8)]
 [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
 public static partial nint SodiumGetPrefPath(string organization, string application);
@@ -2245,12 +2197,6 @@ public static partial int SodiumSetMouseCursor(SodiumMouseCursor cursor);
 [LibraryImport("sodium", EntryPoint = "SodiumSetMousePosition")]
 [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
 public static partial void SodiumSetMousePosition(float x, float y);
-[LibraryImport("sodium", EntryPoint = "SodiumSetParticleEmitter")]
-[UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
-public static unsafe partial void SodiumSetParticleEmitter(SodiumParticleSystem* system, SodiumParticleEmitter emitter);
-[LibraryImport("sodium", EntryPoint = "SodiumSetParticlePhysics")]
-[UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
-public static unsafe partial void SodiumSetParticlePhysics(SodiumParticleSystem* system, SodiumVec2 gravity, float drag);
 [LibraryImport("sodium", EntryPoint = "SodiumSetRandomSeed")]
 [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
 public static partial void SodiumSetRandomSeed(uint seed);
@@ -2479,12 +2425,6 @@ public static unsafe partial void SodiumUpdateInputMap(SodiumInputMap* map);
 [LibraryImport("sodium", EntryPoint = "SodiumUpdateModelAnimation")]
 [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
 public static partial int SodiumUpdateModelAnimation(SodiumModel model, int animation, float time);
-[LibraryImport("sodium", EntryPoint = "SodiumUpdateParticleSystem")]
-[UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
-public static unsafe partial void SodiumUpdateParticleSystem(SodiumParticleSystem* system, float deltaTime);
-[LibraryImport("sodium", EntryPoint = "SodiumUpdateParticles")]
-[UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
-public static unsafe partial void SodiumUpdateParticles(SodiumParticle* particles, int count, SodiumVec2 gravity, float drag, float deltaTime);
 [LibraryImport("sodium", EntryPoint = "SodiumUpdateSpriteAnimation")]
 [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
 public static unsafe partial void SodiumUpdateSpriteAnimation(SodiumSpritePlayer* player, SodiumSpriteAnimation* animation, float deltaTime);

@@ -1,6 +1,7 @@
 #include <sodium.h>
 
 #include "common.h"
+#include "particles.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -52,9 +53,9 @@ int main(void) {
     SodiumSpritePlayer clipPlayer;
     SodiumPlaySpriteClip(&clipPlayer, &clip);
 
-    SodiumParticleSystem* particles = SodiumCreateParticleSystem(PARTICLE_CAPACITY);
+    ExampleParticleSystem* particles = example_create_particles(PARTICLE_CAPACITY);
     if (particles != NULL) {
-        SodiumParticleEmitter emitter;
+        ExampleParticleEmitter emitter;
         memset(&emitter, 0, sizeof emitter);
         emitter.position = (SodiumVec2){500.0f, 560.0f};
         emitter.velocity = (SodiumVec2){0.0f, -60.0f};
@@ -65,8 +66,8 @@ int main(void) {
         emitter.sizeMin = 2.0f;
         emitter.sizeMax = 7.0f;
         emitter.color = (SodiumColor){245, 160, 80, 220};
-        SodiumSetParticleEmitter(particles, emitter);
-        SodiumSetParticlePhysics(particles, (SodiumVec2){0.0f, 180.0f}, 0.7f);
+        example_set_particle_emitter(particles, emitter);
+        example_set_particle_physics(particles, (SodiumVec2){0.0f, 180.0f}, 0.7f);
     }
     int stress = 0;
 
@@ -84,7 +85,7 @@ int main(void) {
 
         SodiumUpdateSpriteAnimation(&player, &animation, delta);
         SodiumUpdateSpriteClip(&clipPlayer, &clip, delta);
-        SodiumUpdateParticleSystem(particles, delta);
+        example_update_particles(particles, delta);
 
         SodiumBeginDrawing();
         SodiumClearBackground((SodiumColor){12, 14, 20, 255});
@@ -137,7 +138,7 @@ int main(void) {
         SodiumDrawText(info, 470.0f, 300.0f, 12.0f, (SodiumColor){150, 158, 175, 255});
 
         SodiumSetBlendMode(SODIUM_BLEND_ADDITIVE);
-        SodiumDrawParticleSystem(particles);
+        example_draw_particles(particles);
         SodiumSetBlendMode(SODIUM_BLEND_ALPHA);
 
         if (stress) {
@@ -163,7 +164,7 @@ int main(void) {
     if (panel.id != 0) {
         SodiumUnloadTexture(panel);
     }
-    SodiumDestroyParticleSystem(particles);
+    example_destroy_particles(particles);
     SodiumCloseWindow();
     return 0;
 }

@@ -182,10 +182,7 @@ The C# bindings expose the same surface. See [csharp.md](csharp.md).
     SodiumInitAnimationStateMachine, SodiumPlayAnimationState,
     SodiumUpdateAnimationStateMachine, SodiumGetAnimationStateName,
     SodiumIsAnimationStateFinished
-    SodiumUpdateParticles, SodiumDrawParticles, SodiumCreateParticleSystem,
-    SodiumDestroyParticleSystem, SodiumSetParticleEmitter, SodiumSetParticlePhysics,
-    SodiumEmitParticles, SodiumUpdateParticleSystem, SodiumDrawParticleSystem,
-    SodiumGetParticleCount, SodiumDrawNineSlice, SodiumDrawNineSliceEx
+    SodiumDrawNineSlice, SodiumDrawNineSliceEx
     SodiumLoadRenderTarget, SodiumLoadRenderTargetDepth, SodiumLoadRenderTargetEx,
     SodiumRenderTargetColorCount, SodiumRenderTargetColorTexture,
     SodiumUnloadRenderTarget, SodiumRenderTargetTexture,
@@ -802,12 +799,6 @@ source rectangles instead, for atlases with non-uniform frames.
 `SodiumDrawNineSlice` keeps a border at its source pixel size while the middle
 stretches. `SodiumDrawNineSliceEx` takes a source rectangle, four border sizes,
 a rotation origin, and a rotation.
-
-`SodiumUpdateParticles` moves an array of particles with gravity and drag, and
-`SodiumDrawParticles` draws them with the alpha and radius based on remaining
-life. The array variant does not allocate. `SodiumCreateParticleSystem`
-allocates a fixed capacity, emits at a rate from a `SodiumParticleEmitter`, and
-handles spawning and recycling internally.
 
 ## Audio
 

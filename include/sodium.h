@@ -306,29 +306,6 @@ typedef struct SodiumAnimationStateMachine {
     int finished;
 } SodiumAnimationStateMachine;
 
-typedef struct SodiumParticle {
-    SodiumVec2 position;
-    SodiumVec2 velocity;
-    SodiumColor color;
-    float size;
-    float life;
-    float maxLife;
-} SodiumParticle;
-
-typedef struct SodiumParticleEmitter {
-    SodiumVec2 position;
-    SodiumVec2 velocity;
-    SodiumVec2 spread;
-    float rate;
-    float lifeMin;
-    float lifeMax;
-    float sizeMin;
-    float sizeMax;
-    SodiumColor color;
-} SodiumParticleEmitter;
-
-typedef struct SodiumParticleSystem SodiumParticleSystem;
-
 typedef struct SodiumTexture {
     unsigned int id;
 } SodiumTexture;
@@ -1286,20 +1263,6 @@ int SodiumPlayAnimationState(SodiumAnimationStateMachine* machine, const char* n
 void SodiumUpdateAnimationStateMachine(SodiumAnimationStateMachine* machine, float deltaTime);
 const char* SodiumGetAnimationStateName(const SodiumAnimationStateMachine* machine, int index);
 int SodiumIsAnimationStateFinished(const SodiumAnimationStateMachine* machine);
-
-/* drag is the velocity multiplier per second, 1 keeps momentum */
-void SodiumUpdateParticles(SodiumParticle* particles, int count, SodiumVec2 gravity,
-                           float drag, float deltaTime);
-void SodiumDrawParticles(const SodiumParticle* particles, int count);
-
-SodiumParticleSystem* SodiumCreateParticleSystem(int capacity);
-void SodiumDestroyParticleSystem(SodiumParticleSystem* system);
-void SodiumSetParticleEmitter(SodiumParticleSystem* system, SodiumParticleEmitter emitter);
-void SodiumSetParticlePhysics(SodiumParticleSystem* system, SodiumVec2 gravity, float drag);
-void SodiumEmitParticles(SodiumParticleSystem* system, int count);
-void SodiumUpdateParticleSystem(SodiumParticleSystem* system, float deltaTime);
-void SodiumDrawParticleSystem(const SodiumParticleSystem* system);
-int SodiumGetParticleCount(const SodiumParticleSystem* system);
 
 void SodiumDrawNineSliceEx(SodiumTexture texture, SodiumRectangle source, SodiumRectangle dest,
                            float left, float top, float right, float bottom, SodiumVec2 origin,
