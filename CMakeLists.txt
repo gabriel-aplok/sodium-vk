@@ -21,6 +21,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 set(SODIUM_WINDOWS_DEPS "" CACHE PATH "MinGW dependency prefix for cross builds")
+set(SODIUM_BOX3D_ROOT "$ENV{BOX3D_DIR}" CACHE PATH "box3d prefix with include/ and lib, enables the example")
 
 function(sodium_imported_deps name)
     add_library(${name} INTERFACE IMPORTED)
@@ -321,6 +322,15 @@ if(SODIUM_BUILD_EXAMPLES)
 
     add_executable(shapes examples/shapes.c)
     target_link_libraries(shapes PRIVATE sodium::sodium ${SODIUM_MATH_LIB})
+
+    if(SODIUM_BOX3D_ROOT)
+        find_library(SODIUM_BOX3D_LIBRARY NAMES box3d
+            PATHS "${SODIUM_BOX3D_ROOT}/lib" NO_DEFAULT_PATH REQUIRED)
+        add_executable(box3d examples/box3d.c)
+        target_include_directories(box3d PRIVATE "${SODIUM_BOX3D_ROOT}/include")
+        target_link_libraries(box3d PRIVATE sodium::sodium "${SODIUM_BOX3D_LIBRARY}"
+                              ${SODIUM_MATH_LIB})
+    endif()
 
     add_executable(game examples/game.c)
     target_link_libraries(game PRIVATE sodium::sodium)

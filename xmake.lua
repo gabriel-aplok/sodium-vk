@@ -16,9 +16,15 @@ option("runtime_shaderc")
     set_description("Compile user GLSL at runtime using shaderc")
 option_end()
 
+option("box3d_dir")
+    set_showmenu(true)
+    set_description("box3d prefix with include/ and lib, defaults to BOX3D_DIR, enables the example")
+option_end()
+
 local windows = is_plat("mingw", "windows")
 local windows_deps = get_config("windows_deps")
 local shaderc_link = windows and "shaderc_shared" or "shaderc"
+local box3d_dir = get_config("box3d_dir") or os.getenv("BOX3D_DIR")
 if windows then
     add_ldflags("-static-libgcc")
 end
@@ -156,6 +162,19 @@ for _, name in ipairs({"camera", "mesh", "text", "blend", "msaa", "effects", "te
         set_kind("binary")
         add_files("examples/" .. name .. ".c")
         add_deps("sodium")
+        if not windows then
+            add_links("m")
+        end
+end
+
+if box3d_dir then
+    target("box3d")
+        set_kind("binary")
+        add_files("examples/box3d.c")
+        add_deps("sodium")
+        add_includedirs(path.join(box3d_dir, "include"))
+        add_linkdirs(path.join(box3d_dir, "lib"))
+        add_links("box3d")
         if not windows then
             add_links("m")
         end
