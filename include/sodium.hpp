@@ -60,7 +60,6 @@ using SpatialGrid = SodiumSpatialGrid;
 using AnimationState = SodiumAnimationState;
 using AnimationStateMachine = SodiumAnimationStateMachine;
 using TextInput = SodiumTextInput;
-using TextInputStyle = SodiumTextInputStyle;
 using InputMap = SodiumInputMap;
 using Settings = SodiumSettings;
 using TextStyle = SodiumTextStyle;
@@ -2062,30 +2061,8 @@ inline void cutTextInput(TextInput* input) {
 inline void pasteTextInput(TextInput* input) {
     SodiumPasteTextInput(input);
 }
-inline float textInputLineHeight(Font font, float fontSize) {
-    return SodiumGetTextInputLineHeight(font, fontSize);
-}
-inline float textInputCaretX(const TextInput* input, Font font, float fontSize) {
-    return SodiumGetTextInputCaretX(input, font, fontSize);
-}
-inline float textInputCaretY(const TextInput* input, Font font, float fontSize) {
-    return SodiumGetTextInputCaretY(input, font, fontSize);
-}
-inline bool setTextInputCaretAt(TextInput* input, Font font, float fontSize, float x, float y,
-                                bool select) {
-    return SodiumSetTextInputCaretAt(input, font, fontSize, x, y, select ? 1 : 0) != 0;
-}
-inline bool moveTextInputCaretLine(TextInput* input, Font font, float fontSize, int direction,
-                                   bool select) {
-    return SodiumMoveTextInputCaretLine(input, font, fontSize, direction, select ? 1 : 0) != 0;
-}
-inline void scrollTextInputToCaret(TextInput* input, Font font, float fontSize, float viewWidth,
-                                   float viewHeight) {
-    SodiumScrollTextInputToCaret(input, font, fontSize, viewWidth, viewHeight);
-}
-inline void drawTextInput(TextInput* input, Rectangle bounds, TextInputStyle style,
-                          const char* placeholder) {
-    SodiumDrawTextInput(input, bounds, style, placeholder);
+inline bool moveTextInputCaretLine(TextInput* input, int direction, bool select) {
+    return SodiumMoveTextInputCaretLine(input, direction, select ? 1 : 0) != 0;
 }
 inline void startTextInput() {
     SodiumStartTextInput();

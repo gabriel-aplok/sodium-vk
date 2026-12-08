@@ -263,23 +263,7 @@ typedef struct SodiumTextInput {
     int anchor;
     int focused;
     int multiline;
-    float scrollX;
-    float scrollY;
 } SodiumTextInput;
-
-typedef struct SodiumTextInputStyle {
-    SodiumFont font;
-    float fontSize;
-    float padding;
-    float borderWidth;
-    SodiumColor background;
-    SodiumColor border;
-    SodiumColor focusedBorder;
-    SodiumColor text;
-    SodiumColor placeholderColor;
-    SodiumColor selection;
-    SodiumColor caret;
-} SodiumTextInputStyle;
 
 typedef struct SodiumSpriteSheet {
     int columns;
@@ -779,20 +763,8 @@ void SodiumSelectAllTextInput(SodiumTextInput* input);
 void SodiumCopyTextInput(const SodiumTextInput* input);
 void SodiumCutTextInput(SodiumTextInput* input);
 void SodiumPasteTextInput(SodiumTextInput* input);
-float SodiumGetTextInputLineHeight(SodiumFont font, float fontSize);
-float SodiumGetTextInputCaretX(const SodiumTextInput* input, SodiumFont font, float fontSize);
-float SodiumGetTextInputCaretY(const SodiumTextInput* input, SodiumFont font, float fontSize);
-/* x and y are relative to the text origin, the anchor follows the caret when select is 0 */
-int SodiumSetTextInputCaretAt(SodiumTextInput* input, SodiumFont font, float fontSize, float x,
-                              float y, int select);
 /* direction is -1 for the previous line and 1 for the next line */
-int SodiumMoveTextInputCaretLine(SodiumTextInput* input, SodiumFont font, float fontSize,
-                                 int direction, int select);
-void SodiumScrollTextInputToCaret(SodiumTextInput* input, SodiumFont font, float fontSize,
-                                  float viewWidth, float viewHeight);
-/* draws inside the current frame and sets its own scissor */
-void SodiumDrawTextInput(SodiumTextInput* input, SodiumRectangle bounds,
-                         SodiumTextInputStyle style, const char* placeholder);
+int SodiumMoveTextInputCaretLine(SodiumTextInput* input, int direction, int select);
 void SodiumStartTextInput(void);
 void SodiumStopTextInput(void);
 int SodiumIsTextInputActive(void);

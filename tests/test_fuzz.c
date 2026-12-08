@@ -170,19 +170,15 @@ int main(void) {
     char fuzzText[64];
     SodiumTextInput fuzzInput;
     SodiumInitTextInput(&fuzzInput, fuzzText, (int)sizeof fuzzText, 1);
-    const SodiumFont builtin = {0};
     SodiumSpatialGrid* grid =
         SodiumCreateSpatialGrid((SodiumRectangle){0.0f, 0.0f, 100.0f, 100.0f}, 4, 4);
     for (int index = 0; index < 200; index++) {
         SodiumSetTextInputText(&fuzzInput, "hello\nworld");
-        SodiumSetTextInputCaretAt(&fuzzInput, builtin, range(-10.0f, 80.0f), weird(), weird(),
-                                  (int)range(0.0f, 2.0f));
-        (void)SodiumGetTextInputCaretX(&fuzzInput, builtin, weird());
-        (void)SodiumGetTextInputCaretY(&fuzzInput, builtin, weird());
-        SodiumScrollTextInputToCaret(&fuzzInput, builtin, range(-10.0f, 80.0f), weird(),
-                                     weird());
-        (void)SodiumMoveTextInputCaretLine(&fuzzInput, builtin, range(-10.0f, 80.0f),
-                                           (int)range(-2.0f, 3.0f), (int)range(0.0f, 2.0f));
+        SodiumMoveTextInputCaret(&fuzzInput, (int)range(-80.0f, 80.0f),
+                                 (int)range(0.0f, 2.0f));
+        (void)SodiumMoveTextInputCaretLine(&fuzzInput, (int)range(-2.0f, 3.0f),
+                                           (int)range(0.0f, 2.0f));
+        SodiumInsertTextInput(&fuzzInput, weird() > 0.0f ? "x" : "");
         if (grid != NULL) {
             (void)SodiumInsertSpatialItem(
                 grid, (SodiumRectangle){weird(), weird(), weird(), weird()}, index);

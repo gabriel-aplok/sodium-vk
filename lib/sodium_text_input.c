@@ -2,14 +2,9 @@
 
 #include <SDL3/SDL.h>
 
-#include <math.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
-
-#define SODIUM_TEXT_INPUT_CARET_WIDTH 2.0f
-#define SODIUM_TEXT_INPUT_UNDERLINE_HEIGHT 1.0f
-#define SODIUM_TEXT_INPUT_STACK_COPY 128
 
 static int sodium_text_input_previous(const char* text, int offset) {
     if (offset <= 0) {
@@ -149,8 +144,6 @@ void SodiumSetTextInputText(SodiumTextInput* input, const char* text) {
     input->length = (int)copied;
     input->caret = input->length;
     input->anchor = input->length;
-    input->scrollX = 0.0f;
-    input->scrollY = 0.0f;
     free(normalized);
 }
 
@@ -399,35 +392,6 @@ int SodiumUpdateTextInput(SodiumTextInput* input) {
     return 0;
 }
 
-static float sodium_text_input_measure(const char* text, int bytes, SodiumFont font,
-                                       float fontSize) {
-    if (text == NULL || bytes <= 0 || !(fontSize > 0.0f) || !isfinite(fontSize)) {
-        return 0.0f;
-    }
-    char stack[SODIUM_TEXT_INPUT_STACK_COPY];
-    char* copy = stack;
-    if ((size_t)bytes + 1 > sizeof stack) {
-        copy = malloc((size_t)bytes + 1);
-        if (copy == NULL) {
-            return 0.0f;
-        }
-    }
-    memcpy(copy, text, (size_t)bytes);
-    copy[bytes] = '\0';
-    const SodiumVec2 size = font.id != 0 ? SodiumMeasureTextFont(font, copy)
-                                          : SodiumMeasureText(copy, fontSize);
-    if (copy != stack) {
-        free(copy);
-    }
-    return size.x;
-}
-
-static float sodium_text_input_measure_range(const char* text, int start, int end,
-                                              SodiumFont font, float fontSize) {
-    return end > start ? sodium_text_input_measure(text + start, end - start, font, fontSize)
-                       : 0.0f;
-}
-
 static int sodium_text_input_line_start(const char* text, int offset) {
     while (offset > 0 && text[offset - 1] != '\n') {
         offset--;
@@ -452,29 +416,6 @@ static int sodium_text_input_line_count(const char* text, int length) {
     return lines;
 }
 
-static float sodium_text_input_line_width(const char* text, int start, int end, SodiumFont font,
-                                          float fontSize) {
-    return sodium_text_input_measure_range(text, start, end, font, fontSize);
-}
-
-static int sodium_text_input_place_in_line(SodiumTextInput* input, int start, int end, float x,
-                                           SodiumFont font, float fontSize) {
-    int best = start;
-    float bestDistance = fabsf(x);
-    for (int boundary = start; boundary < end;) {
-        boundary = sodium_text_input_next(input->buffer, boundary, input->length);
-        const float width =
-            sodium_text_input_measure_range(input->buffer, start, boundary, font, fontSize);
-        const float distance = fabsf(x - width);
-        if (distance < bestDistance) {
-            best = boundary;
-            bestDistance = distance;
-        }
-    }
-    input->caret = best;
-    return best;
-}
-
 static int sodium_text_input_caret_line(const SodiumTextInput* input) {
     int caret = input->caret < input->length ? input->caret : input->length;
     if (caret < 0) {
@@ -489,246 +430,40 @@ static int sodium_text_input_caret_line(const SodiumTextInput* input) {
     return line;
 }
 
-float SodiumGetTextInputLineHeight(SodiumFont font, float fontSize) {
-    if (!(fontSize > 0.0f) || !isfinite(fontSize)) {
-        return 0.0f;
-    }
-    const SodiumVec2 size =
-        font.id != 0 ? SodiumMeasureTextFont(font, "X") : SodiumMeasureText("X", fontSize);
-    return size.y;
-}
-
-float SodiumGetTextInputCaretX(const SodiumTextInput* input, SodiumFont font, float fontSize) {
-    if (input == NULL || input->buffer == NULL || input->caret <= 0) {
-        return 0.0f;
-    }
-    const int caret = input->caret < input->length ? input->caret : input->length;
-    const int start = sodium_text_input_line_start(input->buffer, caret);
-    return sodium_text_input_measure_range(input->buffer, start, caret, font, fontSize);
-}
-
-float SodiumGetTextInputCaretY(const SodiumTextInput* input, SodiumFont font, float fontSize) {
-    if (input == NULL || input->buffer == NULL || input->caret <= 0) {
-        return 0.0f;
-    }
-    const float lineHeight = SodiumGetTextInputLineHeight(font, fontSize);
-    const int caret = input->caret < input->length ? input->caret : input->length;
-    int lines = 0;
-    for (int index = 0; index < caret; index++) {
-        if (input->buffer[index] == '\n') {
-            lines++;
-        }
-    }
-    return (float)lines * lineHeight;
-}
-
-int SodiumSetTextInputCaretAt(SodiumTextInput* input, SodiumFont font, float fontSize, float x,
-                              float y, int select) {
-    if (input == NULL || input->buffer == NULL) {
-        return 0;
-    }
-    const float lineHeight = SodiumGetTextInputLineHeight(font, fontSize);
-    if (lineHeight <= 0.0f) {
-        return 0;
-    }
-    const int lineCount = sodium_text_input_line_count(input->buffer, input->length);
-    const float lineValue = floorf(y / lineHeight);
-    int line;
-    if (!(lineValue > 0.0f)) {
-        line = 0;
-    } else if (lineValue >= (float)lineCount) {
-        line = lineCount - 1;
-    } else {
-        line = (int)lineValue;
-    }
-    int start = 0;
-    for (int current = 0; current < line; current++) {
-        start = sodium_text_input_line_end(input->buffer, start, input->length) + 1;
-    }
-    const int end = sodium_text_input_line_end(input->buffer, start, input->length);
-    const int best = sodium_text_input_place_in_line(input, start, end, x, font, fontSize);
-    if (!select) {
-        input->anchor = best;
-    }
-    return 1;
-}
-
-int SodiumMoveTextInputCaretLine(SodiumTextInput* input, SodiumFont font, float fontSize,
-                                 int direction, int select) {
+int SodiumMoveTextInputCaretLine(SodiumTextInput* input, int direction, int select) {
     if (input == NULL || input->buffer == NULL || direction == 0) {
         return 0;
     }
-    const float lineHeight = SodiumGetTextInputLineHeight(font, fontSize);
-    if (lineHeight <= 0.0f) {
+    const int caret = input->caret < input->length ? input->caret : input->length;
+    if (caret < 0) {
         return 0;
     }
-    const int lineCount = sodium_text_input_line_count(input->buffer, input->length);
     const int line = sodium_text_input_caret_line(input);
+    const int lineCount = sodium_text_input_line_count(input->buffer, input->length);
     const int target = line + (direction < 0 ? -1 : 1);
     if (target < 0 || target >= lineCount) {
         return 0;
     }
-    const float caretX = SodiumGetTextInputCaretX(input, font, fontSize);
+
+    const int lineStart = sodium_text_input_line_start(input->buffer, caret);
+    int column = 0;
+    for (int offset = lineStart; offset < caret;) {
+        offset = sodium_text_input_next(input->buffer, offset, caret);
+        column++;
+    }
+
     int start = 0;
     for (int current = 0; current < target; current++) {
         start = sodium_text_input_line_end(input->buffer, start, input->length) + 1;
     }
     const int end = sodium_text_input_line_end(input->buffer, start, input->length);
-    sodium_text_input_place_in_line(input, start, end, caretX, font, fontSize);
+    int position = start;
+    for (int index = 0; index < column && position < end; index++) {
+        position = sodium_text_input_next(input->buffer, position, end);
+    }
+    input->caret = position;
     if (!select) {
         input->anchor = input->caret;
     }
     return 1;
-}
-
-void SodiumScrollTextInputToCaret(SodiumTextInput* input, SodiumFont font, float fontSize,
-                                  float viewWidth, float viewHeight) {
-    if (input == NULL || input->buffer == NULL || !(viewWidth > 0.0f) ||
-        !(viewHeight > 0.0f) || !isfinite(viewWidth) || !isfinite(viewHeight)) {
-        return;
-    }
-    const float lineHeight = SodiumGetTextInputLineHeight(font, fontSize);
-    if (lineHeight <= 0.0f) {
-        return;
-    }
-    const int lineCount = sodium_text_input_line_count(input->buffer, input->length);
-    const float contentHeight = (float)lineCount * lineHeight;
-    const float caretY = SodiumGetTextInputCaretY(input, font, fontSize);
-    input->scrollY = caretY < input->scrollY ? caretY : input->scrollY;
-    if (caretY + lineHeight > input->scrollY + viewHeight) {
-        input->scrollY = caretY + lineHeight - viewHeight;
-    }
-    const float maxScrollY = contentHeight > viewHeight ? contentHeight - viewHeight : 0.0f;
-    if (input->scrollY < 0.0f) {
-        input->scrollY = 0.0f;
-    } else if (input->scrollY > maxScrollY) {
-        input->scrollY = maxScrollY;
-    }
-
-    float widest = 0.0f;
-    int start = 0;
-    for (int line = 0; line < lineCount; line++) {
-        const int end = sodium_text_input_line_end(input->buffer, start, input->length);
-        const float width =
-            sodium_text_input_line_width(input->buffer, start, end, font, fontSize);
-        if (width > widest) {
-            widest = width;
-        }
-        start = end + 1;
-    }
-    const float caretX = SodiumGetTextInputCaretX(input, font, fontSize);
-    input->scrollX = caretX < input->scrollX ? caretX : input->scrollX;
-    if (caretX > input->scrollX + viewWidth) {
-        input->scrollX = caretX - viewWidth;
-    }
-    const float maxScrollX = widest > viewWidth ? widest - viewWidth : 0.0f;
-    if (input->scrollX < 0.0f) {
-        input->scrollX = 0.0f;
-    } else if (input->scrollX > maxScrollX) {
-        input->scrollX = maxScrollX;
-    }
-}
-
-void SodiumDrawTextInput(SodiumTextInput* input, SodiumRectangle bounds,
-                         SodiumTextInputStyle style, const char* placeholder) {
-    if (input == NULL || input->buffer == NULL || !(bounds.width > 0.0f) ||
-        !(bounds.height > 0.0f) || !isfinite(bounds.x) || !isfinite(bounds.y) ||
-        !isfinite(bounds.width) || !isfinite(bounds.height) || !(style.fontSize > 0.0f) ||
-        !isfinite(style.fontSize) || !isfinite(style.padding) || !isfinite(style.borderWidth)) {
-        return;
-    }
-    const float padding = style.padding > 0.0f ? style.padding : 0.0f;
-    const float borderWidth = style.borderWidth > 0.0f ? style.borderWidth : 0.0f;
-    const float contentX = bounds.x + padding;
-    const float contentY = bounds.y + padding;
-    const float contentWidth = bounds.width - padding * 2.0f;
-    const float contentHeight = bounds.height - padding * 2.0f;
-    if (contentWidth <= 0.0f || contentHeight <= 0.0f) {
-        return;
-    }
-
-    SodiumDrawRectangle(bounds.x, bounds.y, bounds.width, bounds.height, style.background);
-    if (borderWidth > 0.0f) {
-        SodiumDrawRectangleLines(bounds.x, bounds.y, bounds.width, bounds.height, borderWidth,
-                                 input->focused ? style.focusedBorder : style.border);
-    }
-
-    SodiumScrollTextInputToCaret(input, style.font, style.fontSize, contentWidth, contentHeight);
-    const float lineHeight = SodiumGetTextInputLineHeight(style.font, style.fontSize);
-    if (lineHeight <= 0.0f) {
-        return;
-    }
-    const float textX = contentX - input->scrollX;
-    const float textY = contentY - input->scrollY;
-    SodiumBeginScissor(contentX, contentY, contentWidth, contentHeight);
-
-    if (input->length == 0 && placeholder != NULL && placeholder[0] != '\0') {
-        if (style.font.id != 0) {
-            SodiumDrawTextFont(style.font, placeholder, textX, textY, style.placeholderColor);
-        } else {
-            SodiumDrawText(placeholder, textX, textY, style.fontSize, style.placeholderColor);
-        }
-    }
-
-    if (input->length > 0) {
-        const int selectedStart = input->anchor < input->caret ? input->anchor : input->caret;
-        const int selectedEnd = input->anchor < input->caret ? input->caret : input->anchor;
-        int lineStart = 0;
-        int line = 0;
-        for (;;) {
-            const int lineEnd =
-                sodium_text_input_line_end(input->buffer, lineStart, input->length);
-            const int start = selectedStart > lineStart ? selectedStart : lineStart;
-            const int end = selectedEnd < lineEnd ? selectedEnd : lineEnd;
-            if (start < end) {
-                const float left = sodium_text_input_measure_range(
-                    input->buffer, lineStart, start, style.font, style.fontSize);
-                const float right = sodium_text_input_measure_range(
-                    input->buffer, lineStart, end, style.font, style.fontSize);
-                SodiumDrawRectangle(textX + left, textY + (float)line * lineHeight, right - left,
-                                    lineHeight, style.selection);
-            }
-            if (lineEnd >= input->length) {
-                break;
-            }
-            lineStart = lineEnd + 1;
-            line++;
-        }
-        if (style.font.id != 0) {
-            SodiumDrawTextFont(style.font, input->buffer, textX, textY, style.text);
-        } else {
-            SodiumDrawText(input->buffer, textX, textY, style.fontSize, style.text);
-        }
-    }
-
-    if (input->focused) {
-        float caretX = SodiumGetTextInputCaretX(input, style.font, style.fontSize);
-        float caretY = SodiumGetTextInputCaretY(input, style.font, style.fontSize);
-        int editingCursor = 0;
-        const char* editing = SodiumGetTextEditing(&editingCursor);
-        if (editing != NULL && editing[0] != '\0') {
-            const int editingLength = (int)strlen(editing);
-            if (editingCursor < 0) {
-                editingCursor = 0;
-            } else if (editingCursor > editingLength) {
-                editingCursor = editingLength;
-            }
-            const float compositionX = textX + caretX;
-            const float compositionY = textY + caretY;
-            if (style.font.id != 0) {
-                SodiumDrawTextFont(style.font, editing, compositionX, compositionY, style.text);
-            } else {
-                SodiumDrawText(editing, compositionX, compositionY, style.fontSize, style.text);
-            }
-            const float width =
-                sodium_text_input_measure(editing, editingLength, style.font, style.fontSize);
-            SodiumDrawRectangle(compositionX, compositionY + lineHeight - SODIUM_TEXT_INPUT_UNDERLINE_HEIGHT,
-                                width, SODIUM_TEXT_INPUT_UNDERLINE_HEIGHT, style.caret);
-            caretX += sodium_text_input_measure(editing, editingCursor, style.font, style.fontSize);
-        }
-        SodiumDrawRectangle(textX + caretX, textY + caretY, SODIUM_TEXT_INPUT_CARET_WIDTH,
-                            lineHeight, style.caret);
-    }
-
-    SodiumEndScissor();
 }

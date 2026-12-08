@@ -2833,22 +2833,16 @@ int main(int argc, char** argv) {
             SodiumInitTextInput(&widget, widgetBuffer, (int)sizeof widgetBuffer, 0);
             SodiumSetTextInputText(&widget, "this is a long field text");
             SodiumSetTextInputFocus(&widget, 1);
-            const SodiumTextInputStyle widgetStyle = {
-                .font = {0},
-                .fontSize = 16.0f,
-                .padding = 6.0f,
-                .borderWidth = 1.0f,
-                .background = {20, 24, 32, 255},
-                .border = {60, 66, 80, 255},
-                .focusedBorder = {90, 170, 240, 255},
-                .text = {230, 235, 245, 255},
-                .placeholderColor = {110, 118, 136, 255},
-                .selection = {60, 110, 170, 160},
-                .caret = {120, 200, 255, 255},
-            };
-            SodiumDrawTextInput(&widget, (SodiumRectangle){20.0f, 300.0f, 120.0f, 32.0f},
-                                widgetStyle, "placeholder");
-            CHECK(widget.scrollX > 0.0f);
+            SodiumDrawRectangle(20.0f, 300.0f, 120.0f, 32.0f,
+                                (SodiumColor){20, 24, 32, 255});
+            SodiumDrawRectangleLines(20.0f, 300.0f, 120.0f, 32.0f, 1.0f,
+                                     (SodiumColor){90, 170, 240, 255});
+            SodiumDrawText(widget.buffer, 26.0f, 306.0f, 12.0f,
+                           (SodiumColor){230, 235, 245, 255});
+            const float caretX = 26.0f + SodiumMeasureText(widget.buffer, 12.0f).x;
+            SodiumDrawRectangle(caretX, 306.0f, 2.0f, 12.0f,
+                                (SodiumColor){120, 200, 255, 255});
+            CHECK(widget.length > 0);
             CHECK(SodiumTakeScreenshot("sodium_batch.png"));
             for (int index = 0; index < 8; index++) {
                 const SodiumTexture churn =

@@ -670,24 +670,6 @@ public unsafe partial struct SodiumTextInput
     public int anchor;
     public int focused;
     public int multiline;
-    public float scrollX;
-    public float scrollY;
-}
-
-[StructLayout(LayoutKind.Sequential)]
-public unsafe partial struct SodiumTextInputStyle
-{
-    public SodiumFont font;
-    public float fontSize;
-    public float padding;
-    public float borderWidth;
-    public SodiumColor background;
-    public SodiumColor border;
-    public SodiumColor focusedBorder;
-    public SodiumColor text;
-    public SodiumColor placeholderColor;
-    public SodiumColor selection;
-    public SodiumColor caret;
 }
 
 [StructLayout(LayoutKind.Sequential)]
@@ -1153,9 +1135,6 @@ public static partial void SodiumDrawTextFont(SodiumFont font, string text, floa
 [LibraryImport("sodium", EntryPoint = "SodiumDrawTextFontStyle", StringMarshalling = StringMarshalling.Utf8)]
 [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
 public static partial void SodiumDrawTextFontStyle(SodiumFont font, string text, float x, float y, SodiumTextStyle style, SodiumColor tint);
-[LibraryImport("sodium", EntryPoint = "SodiumDrawTextInput", StringMarshalling = StringMarshalling.Utf8)]
-[UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
-public static unsafe partial void SodiumDrawTextInput(SodiumTextInput* input, SodiumRectangle bounds, SodiumTextInputStyle style, string placeholder);
 [LibraryImport("sodium", EntryPoint = "SodiumDrawTextStyle", StringMarshalling = StringMarshalling.Utf8)]
 [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
 public static partial void SodiumDrawTextStyle(string text, float x, float y, SodiumTextStyle style, SodiumColor tint);
@@ -1555,15 +1534,6 @@ public static unsafe partial int SodiumGetSpatialItemCount(SodiumSpatialGrid* gr
 [LibraryImport("sodium", EntryPoint = "SodiumGetTextEditing")]
 [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
 public static unsafe partial nint SodiumGetTextEditing(int* cursor);
-[LibraryImport("sodium", EntryPoint = "SodiumGetTextInputCaretX")]
-[UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
-public static unsafe partial float SodiumGetTextInputCaretX(SodiumTextInput* input, SodiumFont font, float fontSize);
-[LibraryImport("sodium", EntryPoint = "SodiumGetTextInputCaretY")]
-[UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
-public static unsafe partial float SodiumGetTextInputCaretY(SodiumTextInput* input, SodiumFont font, float fontSize);
-[LibraryImport("sodium", EntryPoint = "SodiumGetTextInputLineHeight")]
-[UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
-public static partial float SodiumGetTextInputLineHeight(SodiumFont font, float fontSize);
 [LibraryImport("sodium", EntryPoint = "SodiumGetTextureAsset", StringMarshalling = StringMarshalling.Utf8)]
 [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
 public static unsafe partial SodiumTexture SodiumGetTextureAsset(SodiumAssetManager* manager, string fileName);
@@ -1989,7 +1959,7 @@ public static partial void SodiumMinimizeWindow();
 public static unsafe partial void SodiumMoveTextInputCaret(SodiumTextInput* input, int codepoints, int select);
 [LibraryImport("sodium", EntryPoint = "SodiumMoveTextInputCaretLine")]
 [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
-public static unsafe partial int SodiumMoveTextInputCaretLine(SodiumTextInput* input, SodiumFont font, float fontSize, int direction, int select);
+public static unsafe partial int SodiumMoveTextInputCaretLine(SodiumTextInput* input, int direction, int select);
 [LibraryImport("sodium", EntryPoint = "SodiumNormalize")]
 [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
 public static partial float SodiumNormalize(float @value, float start, float end);
@@ -2194,9 +2164,6 @@ public static unsafe partial int SodiumSaveSettings(SodiumSettings* settings, st
 [LibraryImport("sodium", EntryPoint = "SodiumScreenToWorld")]
 [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
 public static partial SodiumVec2 SodiumScreenToWorld(SodiumCamera camera, SodiumVec2 position);
-[LibraryImport("sodium", EntryPoint = "SodiumScrollTextInputToCaret")]
-[UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
-public static unsafe partial void SodiumScrollTextInputToCaret(SodiumTextInput* input, SodiumFont font, float fontSize, float viewWidth, float viewHeight);
 [LibraryImport("sodium", EntryPoint = "SodiumSegmentCircleHit")]
 [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
 public static unsafe partial int SodiumSegmentCircleHit(SodiumVec2 start, SodiumVec2 end, SodiumVec2 center, float radius, float* fraction);
@@ -2296,9 +2263,6 @@ public static partial void SodiumSetShaderValue(SodiumShader shader, int slot, f
 [LibraryImport("sodium", EntryPoint = "SodiumSetTargetFPS")]
 [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
 public static partial void SodiumSetTargetFPS(int fps);
-[LibraryImport("sodium", EntryPoint = "SodiumSetTextInputCaretAt")]
-[UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
-public static unsafe partial int SodiumSetTextInputCaretAt(SodiumTextInput* input, SodiumFont font, float fontSize, float x, float y, int select);
 [LibraryImport("sodium", EntryPoint = "SodiumSetTextInputFocus")]
 [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
 public static unsafe partial void SodiumSetTextInputFocus(SodiumTextInput* input, int focused);

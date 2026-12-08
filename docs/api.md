@@ -244,10 +244,7 @@ The C# bindings expose the same surface. See [csharp.md](csharp.md).
     SodiumUpdateTextInput, SodiumInsertTextInput, SodiumBackspaceTextInput,
     SodiumDeleteTextInput, SodiumMoveTextInputCaret, SodiumSelectAllTextInput,
     SodiumCopyTextInput, SodiumCutTextInput, SodiumPasteTextInput,
-    SodiumGetTextInputLineHeight, SodiumGetTextInputCaretX,
-    SodiumGetTextInputCaretY, SodiumSetTextInputCaretAt,
-    SodiumMoveTextInputCaretLine, SodiumScrollTextInputToCaret,
-    SodiumDrawTextInput
+    SodiumMoveTextInputCaretLine
     SodiumStartTextInput, SodiumStopTextInput, SodiumIsTextInputActive,
     SodiumGetTextEditing
     SodiumIsGamepadAvailable, SodiumIsGamepadButtonDown,
@@ -505,15 +502,15 @@ focused. It handles typed codepoints, backspace, delete, arrows, home, end,
 shift selection, select all, copy, cut, and paste. `SodiumUpdateTextInput`
 returns 1 when Enter is pressed in single-line mode.
 
-`SodiumDrawTextInput` draws a field with selection, caret, placeholder, horizontal
-and vertical scrolling, and the current IME composition. `SodiumSetTextInputCaretAt`
-places the caret from a mouse position. `SodiumMoveTextInputCaretLine` moves
-between lines in multiline input, keeping the horizontal position.
-`SodiumScrollTextInputToCaret` keeps the caret visible. Single-line input turns
-line breaks into spaces, and multiline input normalizes CRLF to LF. Call
-`SodiumStartTextInput` when a field gains focus and
-`SodiumStopTextInput` when it loses focus. `SodiumGetTextEditing` returns the IME
-composition string and cursor; it is owned by the library and cleared on commit.
+The struct exposes the buffer, caret, anchor, focus, and multiline state. The
+library does not draw the field. Render the text, selection, and caret with your
+own fonts and shapes, measuring with `SodiumMeasureText` or
+`SodiumMeasureTextFont`. `SodiumMoveTextInputCaretLine` moves between lines in
+multiline input while keeping the codepoint column.
+`SodiumGetTextEditing` returns the IME composition string and cursor; it is owned
+by the library and cleared on commit. Call `SodiumStartTextInput` when a field
+gains focus and `SodiumStopTextInput` when it loses focus. Single-line input
+turns line breaks into spaces, and multiline input normalizes CRLF to LF.
 
 The editing functions are public, so text can also be changed programmatically
 without a window. Caret and selection offsets are byte offsets on valid
