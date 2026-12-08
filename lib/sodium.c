@@ -5426,10 +5426,6 @@ static int sodium_begin_range_kind(uint32_t kind, uint32_t textureId, uint32_t f
     return 1;
 }
 
-static int sodium_begin_range(uint32_t textureId) {
-    return sodium_begin_range_kind(SODIUM_RANGE_2D, textureId, 0, 1);
-}
-
 
 static int sodium_begin_range3D(uint32_t kind, uint32_t scene, uint32_t textureId,
                                 uint32_t normalTextureId, float normalScale,
@@ -5543,7 +5539,9 @@ static int sodium_begin_mesh_range(uint32_t shaderId, const SodiumShaderData* sh
     return 1;
 }
 
-static SodiumVertex* sodium_allocate_vertices(uint32_t count, uint32_t textureId) {
+static SodiumVertex* sodium_allocate_vertices_kind(uint32_t count, uint32_t textureId,
+                                                  uint32_t kind, uint32_t firstInstance,
+                                                  uint32_t instanceCount) {
     if (!ctx.frameActive) {
         return NULL;
     }
@@ -5552,7 +5550,7 @@ static SodiumVertex* sodium_allocate_vertices(uint32_t count, uint32_t textureId
         ctx.batchOverflowed = 1;
         return NULL;
     }
-    if (!sodium_begin_range(textureId)) {
+    if (!sodium_begin_range_kind(kind, textureId, firstInstance, instanceCount)) {
         return NULL;
     }
     const SodiumRange* range = &ctx.ranges[ctx.rangeCount - 1];
@@ -5572,36 +5570,15 @@ static SodiumVertex* sodium_allocate_vertices(uint32_t count, uint32_t textureId
     return vertices;
 }
 
+static SodiumVertex* sodium_allocate_vertices(uint32_t count, uint32_t textureId) {
+    return sodium_allocate_vertices_kind(count, textureId, SODIUM_RANGE_2D, 0, 1);
+}
+
 static SodiumVertex* sodium_allocate_vertices_instanced(uint32_t count, uint32_t textureId,
                                                          uint32_t firstInstance,
                                                          uint32_t instanceCount) {
-    if (!ctx.frameActive) {
-        return NULL;
-    }
-    SodiumVertexStream* stream = &ctx.stream2D;
-    if (count > UINT32_MAX - stream->count) {
-        ctx.batchOverflowed = 1;
-        return NULL;
-    }
-    if (!sodium_begin_range_kind(SODIUM_RANGE_2D_INSTANCED, textureId, firstInstance,
-                                 instanceCount)) {
-        return NULL;
-    }
-    const SodiumRange* range = &ctx.ranges[ctx.rangeCount - 1];
-    if (range->scissor.extent.width == 0 || range->scissor.extent.height == 0) {
-        return NULL;
-    }
-    if (stream->count + count > stream->capacity) {
-        if (!sodium_grow_stream(stream, stream->count + count, SODIUM_INITIAL_VERTICES,
-                                sizeof(SodiumVertex))) {
-            ctx.batchOverflowed = 1;
-            return NULL;
-        }
-    }
-    SodiumVertex* vertices = (SodiumVertex*)stream->mapped[ctx.currentFrame] + stream->count;
-    stream->count += count;
-    ctx.ranges[ctx.rangeCount - 1].vertexCount += count;
-    return vertices;
+    return sodium_allocate_vertices_kind(count, textureId, SODIUM_RANGE_2D_INSTANCED,
+                                         firstInstance, instanceCount);
 }
 
 static SodiumVertex3D* sodium_allocate_vertices3D_instanced(uint32_t count, uint32_t kind,
