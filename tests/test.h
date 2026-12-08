@@ -5,10 +5,43 @@
 #define _POSIX_C_SOURCE 200809L
 #endif
 
+#include <limits.h>
 #include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+
+static inline unsigned char* test_read_bytes(const char* path, int* size) {
+    *size = 0;
+    FILE* file = fopen(path, "rb");
+    if (file == NULL) {
+        return NULL;
+    }
+    if (fseek(file, 0, SEEK_END) != 0) {
+        fclose(file);
+        return NULL;
+    }
+    const long length = ftell(file);
+    if (length <= 0 || length > INT_MAX) {
+        fclose(file);
+        return NULL;
+    }
+    rewind(file);
+    unsigned char* data = (unsigned char*)malloc((size_t)length);
+    if (data == NULL) {
+        fclose(file);
+        return NULL;
+    }
+    const size_t read = fread(data, 1, (size_t)length, file);
+    fclose(file);
+    if (read != (size_t)length) {
+        free(data);
+        return NULL;
+    }
+    *size = (int)length;
+    return data;
+}
 
 static int g_testFailures;
 static int g_savedStderr = -1;

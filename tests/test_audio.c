@@ -29,37 +29,6 @@ static void put_u32(unsigned char* bytes, uint32_t value) {
     bytes[3] = (unsigned char)((value >> 24) & 0xFF);
 }
 
-static unsigned char* read_bytes(const char* path, int* size) {
-    *size = 0;
-    FILE* file = fopen(path, "rb");
-    if (file == NULL) {
-        return NULL;
-    }
-    if (fseek(file, 0, SEEK_END) != 0) {
-        fclose(file);
-        return NULL;
-    }
-    const long length = ftell(file);
-    if (length <= 0 || length > INT_MAX) {
-        fclose(file);
-        return NULL;
-    }
-    rewind(file);
-    unsigned char* data = malloc((size_t)length);
-    if (data == NULL) {
-        fclose(file);
-        return NULL;
-    }
-    const size_t read = fread(data, 1, (size_t)length, file);
-    fclose(file);
-    if (read != (size_t)length) {
-        free(data);
-        return NULL;
-    }
-    *size = (int)length;
-    return data;
-}
-
 static void silent_callback(float* samples, int frameCount, int channels, void* userData) {
     (void)samples;
     (void)frameCount;
@@ -321,7 +290,7 @@ int main(int argc, char** argv) {
     SodiumUnloadSound(tone);
 
     int waveSize = 0;
-    unsigned char* waveBytes = read_bytes(TEST_WAV, &waveSize);
+    unsigned char* waveBytes = test_read_bytes(TEST_WAV, &waveSize);
     CHECK(waveBytes != NULL && waveSize > 0);
     if (waveBytes != NULL) {
         SodiumWave wave = SodiumLoadWaveFromMemory(waveBytes, waveSize);
@@ -636,7 +605,7 @@ int main(int argc, char** argv) {
         SodiumUnloadMusic(music);
 
         int oggSize = 0;
-        unsigned char* oggBytes = read_bytes(ogg, &oggSize);
+        unsigned char* oggBytes = test_read_bytes(ogg, &oggSize);
         CHECK(oggBytes != NULL && oggSize > 0);
         if (oggBytes != NULL) {
             SodiumWave oggWave = SodiumLoadWaveFromMemory(oggBytes, oggSize);

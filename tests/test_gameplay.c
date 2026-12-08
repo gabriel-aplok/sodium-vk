@@ -1061,37 +1061,6 @@ static int sodium_image_valid_for_test(const SodiumImage* image) {
     return image != NULL && image->pixels != NULL && image->width > 0 && image->height > 0;
 }
 
-static unsigned char* read_file_bytes(const char* path, int* size) {
-    *size = 0;
-    FILE* file = fopen(path, "rb");
-    if (file == NULL) {
-        return NULL;
-    }
-    if (fseek(file, 0, SEEK_END) != 0) {
-        fclose(file);
-        return NULL;
-    }
-    const long length = ftell(file);
-    if (length <= 0 || length > INT_MAX) {
-        fclose(file);
-        return NULL;
-    }
-    rewind(file);
-    unsigned char* data = malloc((size_t)length);
-    if (data == NULL) {
-        fclose(file);
-        return NULL;
-    }
-    const size_t read = fread(data, 1, (size_t)length, file);
-    fclose(file);
-    if (read != (size_t)length) {
-        free(data);
-        return NULL;
-    }
-    *size = (int)length;
-    return data;
-}
-
 static void test_image_helpers(void) {
     SodiumImage image = SodiumGenImageColor(4, 4, (SodiumColor){10, 20, 30, 200});
     CHECK(sodium_image_valid_for_test(&image));
@@ -1249,7 +1218,7 @@ static void test_image_helpers(void) {
     const char* pngPath = "sodium_test_image.png";
     CHECK(SodiumExportImage(exported, pngPath));
     int pngSize = 0;
-    unsigned char* pngData = read_file_bytes(pngPath, &pngSize);
+    unsigned char* pngData = test_read_bytes(pngPath, &pngSize);
     CHECK(pngData != NULL && pngSize > 0);
     if (pngData != NULL) {
         SodiumImage loaded = SodiumLoadImageFromMemory("png", pngData, pngSize);
