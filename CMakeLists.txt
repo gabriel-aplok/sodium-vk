@@ -311,7 +311,7 @@ if(SODIUM_BUILD_EXAMPLES OR SODIUM_BUILD_TESTS)
 endif()
 
 if(SODIUM_BUILD_EXAMPLES)
-    foreach(example camera mesh text blend msaa effects textinput atlas window image input world3d gltf skinned space)
+    foreach(example camera mesh text blend msaa effects textinput atlas window image input world3d gltf skinned space shadow)
         add_executable(${example} examples/${example}.c)
         target_link_libraries(${example} PRIVATE sodium::sodium ${SODIUM_MATH_LIB})
     endforeach()

@@ -151,7 +151,7 @@ target("game")
 
 for _, name in ipairs({"camera", "mesh", "text", "blend", "msaa", "effects", "textinput",
                         "atlas", "window", "image", "input", "world3d", "gltf", "skinned",
-                        "space"}) do
+                        "space", "shadow"}) do
     target(name)
         set_kind("binary")
         add_files("examples/" .. name .. ".c")
