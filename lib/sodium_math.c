@@ -10,6 +10,53 @@
 _Static_assert(sizeof(SodiumMatrix) == 16 * sizeof(float), "SodiumMatrix must hold 16 floats");
 _Static_assert(sizeof(SodiumFloat16) == 16 * sizeof(float), "SodiumFloat16 must hold 16 floats");
 
+static void sodium_move_towards(const float* from, const float* to, float* out, int count,
+                                float maxDistance) {
+    const size_t bytes = (size_t)count * sizeof(float);
+    if (!(maxDistance > 0.0f) || !isfinite(maxDistance)) {
+        memcpy(out, from, bytes);
+        return;
+    }
+    float delta[4];
+    float squared = 0.0f;
+    for (int index = 0; index < count; index++) {
+        delta[index] = to[index] - from[index];
+        squared += delta[index] * delta[index];
+    }
+    const float distance = sqrtf(squared);
+    if (distance <= maxDistance || !(distance > SODIUM_MATH_MIN_LENGTH)) {
+        memcpy(out, to, bytes);
+        return;
+    }
+    const float scale = maxDistance / distance;
+    for (int index = 0; index < count; index++) {
+        out[index] = from[index] + delta[index] * scale;
+    }
+}
+
+static SodiumMatrix sodium_matrix_rotate_axis(float angle, int axis) {
+    const float cosine = cosf(angle);
+    const float sine = sinf(angle);
+    SodiumMatrix matrix = SodiumMatrixIdentity();
+    if (axis == 0) {
+        matrix.m5 = cosine;
+        matrix.m6 = sine;
+        matrix.m9 = -sine;
+        matrix.m10 = cosine;
+    } else if (axis == 1) {
+        matrix.m0 = cosine;
+        matrix.m2 = -sine;
+        matrix.m8 = sine;
+        matrix.m10 = cosine;
+    } else {
+        matrix.m0 = cosine;
+        matrix.m1 = sine;
+        matrix.m4 = -sine;
+        matrix.m5 = cosine;
+    }
+    return matrix;
+}
+
 static float sodium_matrix_element(const float values[16], int row, int column) {
     return values[column * 4 + row];
 }
@@ -177,15 +224,12 @@ SodiumVec2 SodiumVec2Max(SodiumVec2 a, SodiumVec2 b) {
 }
 
 SodiumVec2 SodiumVec2MoveTowards(SodiumVec2 from, SodiumVec2 to, float maxDistance) {
-    if (!(maxDistance > 0.0f) || !isfinite(maxDistance)) {
-        return from;
-    }
-    const SodiumVec2 delta = SodiumVec2Subtract(to, from);
-    const float distance = SodiumVec2Length(delta);
-    if (distance <= maxDistance || !(distance > SODIUM_MATH_MIN_LENGTH)) {
-        return to;
-    }
-    return SodiumVec2Add(from, SodiumVec2Scale(delta, maxDistance / distance));
+    const float source[2] = {from.x, from.y};
+    const float target[2] = {to.x, to.y};
+    float result[2];
+    sodium_move_towards(source, target, result, 2, maxDistance);
+    const SodiumVec2 vector = {result[0], result[1]};
+    return vector;
 }
 
 SodiumVec2 SodiumVec2Rotate(SodiumVec2 v, float angle) {
@@ -286,15 +330,12 @@ SodiumVec3 SodiumVec3Max(SodiumVec3 a, SodiumVec3 b) {
 }
 
 SodiumVec3 SodiumVec3MoveTowards(SodiumVec3 from, SodiumVec3 to, float maxDistance) {
-    if (!(maxDistance > 0.0f) || !isfinite(maxDistance)) {
-        return from;
-    }
-    const SodiumVec3 delta = SodiumVec3Subtract(to, from);
-    const float distance = SodiumVec3Length(delta);
-    if (distance <= maxDistance || !(distance > SODIUM_MATH_MIN_LENGTH)) {
-        return to;
-    }
-    return SodiumVec3Add(from, SodiumVec3Scale(delta, maxDistance / distance));
+    const float source[3] = {from.x, from.y, from.z};
+    const float target[3] = {to.x, to.y, to.z};
+    float result[3];
+    sodium_move_towards(source, target, result, 3, maxDistance);
+    const SodiumVec3 vector = {result[0], result[1], result[2]};
+    return vector;
 }
 
 SodiumVec3 SodiumVec3Perpendicular(SodiumVec3 v) {
@@ -394,15 +435,12 @@ SodiumVec4 SodiumVec4Lerp(SodiumVec4 from, SodiumVec4 to, float amount) {
 }
 
 SodiumVec4 SodiumVec4MoveTowards(SodiumVec4 from, SodiumVec4 to, float maxDistance) {
-    if (!(maxDistance > 0.0f) || !isfinite(maxDistance)) {
-        return from;
-    }
-    const SodiumVec4 delta = SodiumVec4Subtract(to, from);
-    const float distance = SodiumVec4Length(delta);
-    if (distance <= maxDistance || !(distance > SODIUM_MATH_MIN_LENGTH)) {
-        return to;
-    }
-    return SodiumVec4Add(from, SodiumVec4Scale(delta, maxDistance / distance));
+    const float source[4] = {from.x, from.y, from.z, from.w};
+    const float target[4] = {to.x, to.y, to.z, to.w};
+    float result[4];
+    sodium_move_towards(source, target, result, 4, maxDistance);
+    const SodiumVec4 vector = {result[0], result[1], result[2], result[3]};
+    return vector;
 }
 
 SodiumQuaternion SodiumQuaternionIdentity(void) {
@@ -610,36 +648,15 @@ SodiumMatrix SodiumMatrixRotate(SodiumVec3 axis, float angle) {
 }
 
 SodiumMatrix SodiumMatrixRotateX(float angle) {
-    const float cosine = cosf(angle);
-    const float sine = sinf(angle);
-    SodiumMatrix matrix = SodiumMatrixIdentity();
-    matrix.m5 = cosine;
-    matrix.m6 = sine;
-    matrix.m9 = -sine;
-    matrix.m10 = cosine;
-    return matrix;
+    return sodium_matrix_rotate_axis(angle, 0);
 }
 
 SodiumMatrix SodiumMatrixRotateY(float angle) {
-    const float cosine = cosf(angle);
-    const float sine = sinf(angle);
-    SodiumMatrix matrix = SodiumMatrixIdentity();
-    matrix.m0 = cosine;
-    matrix.m2 = -sine;
-    matrix.m8 = sine;
-    matrix.m10 = cosine;
-    return matrix;
+    return sodium_matrix_rotate_axis(angle, 1);
 }
 
 SodiumMatrix SodiumMatrixRotateZ(float angle) {
-    const float cosine = cosf(angle);
-    const float sine = sinf(angle);
-    SodiumMatrix matrix = SodiumMatrixIdentity();
-    matrix.m0 = cosine;
-    matrix.m1 = sine;
-    matrix.m4 = -sine;
-    matrix.m5 = cosine;
-    return matrix;
+    return sodium_matrix_rotate_axis(angle, 2);
 }
 
 SodiumMatrix SodiumMatrixRotateXYZ(SodiumVec3 angles) {
