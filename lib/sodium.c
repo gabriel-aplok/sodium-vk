@@ -6002,15 +6002,21 @@ int SodiumSetWindowPosition(int x, int y) {
     return 1;
 }
 
-int SodiumSetWindowFullscreen(int fullscreen) {
+typedef bool (*SodiumWindowFlagSetter)(SDL_Window* window, bool value);
+
+static int sodium_set_window_flag(const char* function, SodiumWindowFlagSetter setter, int value) {
     if (!sodium_window_ready()) {
         return 0;
     }
-    if (!SDL_SetWindowFullscreen(ctx.window, fullscreen != 0)) {
-        sodium_set_sdl_error("SDL_SetWindowFullscreen");
+    if (!setter(ctx.window, value != 0)) {
+        sodium_set_sdl_error(function);
         return 0;
     }
     return 1;
+}
+
+int SodiumSetWindowFullscreen(int fullscreen) {
+    return sodium_set_window_flag("SDL_SetWindowFullscreen", SDL_SetWindowFullscreen, fullscreen);
 }
 
 void SodiumToggleFullscreen(void) {
@@ -6131,14 +6137,7 @@ int SodiumSetWindowIcon(const char* fileName) {
 }
 
 int SodiumSetWindowResizable(int resizable) {
-    if (!sodium_window_ready()) {
-        return 0;
-    }
-    if (!SDL_SetWindowResizable(ctx.window, resizable != 0)) {
-        sodium_set_sdl_error("SDL_SetWindowResizable");
-        return 0;
-    }
-    return 1;
+    return sodium_set_window_flag("SDL_SetWindowResizable", SDL_SetWindowResizable, resizable);
 }
 
 int SodiumIsWindowResizable(void) {
@@ -6146,14 +6145,7 @@ int SodiumIsWindowResizable(void) {
 }
 
 int SodiumSetWindowBorderless(int borderless) {
-    if (!sodium_window_ready()) {
-        return 0;
-    }
-    if (!SDL_SetWindowBordered(ctx.window, borderless == 0)) {
-        sodium_set_sdl_error("SDL_SetWindowBordered");
-        return 0;
-    }
-    return 1;
+    return sodium_set_window_flag("SDL_SetWindowBordered", SDL_SetWindowBordered, !borderless);
 }
 
 int SodiumIsWindowBorderless(void) {
@@ -6161,14 +6153,7 @@ int SodiumIsWindowBorderless(void) {
 }
 
 int SodiumSetWindowAlwaysOnTop(int onTop) {
-    if (!sodium_window_ready()) {
-        return 0;
-    }
-    if (!SDL_SetWindowAlwaysOnTop(ctx.window, onTop != 0)) {
-        sodium_set_sdl_error("SDL_SetWindowAlwaysOnTop");
-        return 0;
-    }
-    return 1;
+    return sodium_set_window_flag("SDL_SetWindowAlwaysOnTop", SDL_SetWindowAlwaysOnTop, onTop);
 }
 
 int SodiumIsWindowAlwaysOnTop(void) {
