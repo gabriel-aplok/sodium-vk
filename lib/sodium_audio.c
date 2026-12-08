@@ -1844,6 +1844,79 @@ static SodiumStreamSoundData* sodium_audio_sound_data(unsigned int id) {
     return g_streamSounds[id - 1].used ? &g_streamSounds[id - 1] : NULL;
 }
 
+typedef struct SodiumStreamControls {
+    float* volume;
+    float* pan;
+    float* cutoff;
+    float* x;
+    float* y;
+    float* maxDistance;
+    int* spatial;
+} SodiumStreamControls;
+
+static void sodium_stream_controls_music(SodiumStreamData* stream, SodiumStreamControls* controls) {
+    controls->volume = &stream->volume;
+    controls->pan = &stream->pan;
+    controls->cutoff = &stream->cutoff;
+    controls->x = &stream->x;
+    controls->y = &stream->y;
+    controls->maxDistance = &stream->maxDistance;
+    controls->spatial = &stream->spatial;
+}
+
+static void sodium_stream_controls_sound(SodiumStreamSoundData* data,
+                                         SodiumStreamControls* controls) {
+    controls->volume = &data->volume;
+    controls->pan = &data->pan;
+    controls->cutoff = &data->cutoff;
+    controls->x = &data->x;
+    controls->y = &data->y;
+    controls->maxDistance = &data->maxDistance;
+    controls->spatial = &data->spatial;
+}
+
+static void sodium_stream_set_volume(const SodiumStreamControls* controls, float volume) {
+    if (!(volume >= 0.0f) || !isfinite(volume)) {
+        volume = 0.0f;
+    }
+    SDL_LockMutex(g_lock);
+    *controls->volume = volume;
+    SDL_UnlockMutex(g_lock);
+}
+
+static void sodium_stream_set_pan(const SodiumStreamControls* controls, float pan) {
+    if (!isfinite(pan)) {
+        pan = 0.0f;
+    }
+    pan = pan < -1.0f ? -1.0f : (pan > 1.0f ? 1.0f : pan);
+    SDL_LockMutex(g_lock);
+    *controls->pan = pan;
+    SDL_UnlockMutex(g_lock);
+}
+
+static void sodium_stream_set_filter(const SodiumStreamControls* controls, float cutoffHz) {
+    if (!(cutoffHz >= 0.0f) || !isfinite(cutoffHz)) {
+        cutoffHz = 0.0f;
+    }
+    SDL_LockMutex(g_lock);
+    *controls->cutoff = cutoffHz;
+    SDL_UnlockMutex(g_lock);
+}
+
+static void sodium_stream_set_position(const SodiumStreamControls* controls, float x, float y,
+                                       float maxDistance) {
+    SDL_LockMutex(g_lock);
+    if (isfinite(x) && isfinite(y) && maxDistance > 0.0f && isfinite(maxDistance)) {
+        *controls->x = x;
+        *controls->y = y;
+        *controls->maxDistance = maxDistance;
+        *controls->spatial = 1;
+    } else {
+        *controls->spatial = 0;
+    }
+    SDL_UnlockMutex(g_lock);
+}
+
 static int sodium_audio_probe_duration(const char* fileName, double* duration) {
     SodiumMusicDecoder probe;
     if (!sodium_audio_decoder_open(fileName, &probe)) {
@@ -2219,12 +2292,9 @@ void SodiumSetMusicVolume(SodiumMusic music, float volume) {
     if (stream == NULL) {
         return;
     }
-    if (!(volume >= 0.0f) || !isfinite(volume)) {
-        volume = 0.0f;
-    }
-    SDL_LockMutex(g_lock);
-    stream->volume = volume;
-    SDL_UnlockMutex(g_lock);
+    SodiumStreamControls controls;
+    sodium_stream_controls_music(stream, &controls);
+    sodium_stream_set_volume(&controls, volume);
 }
 
 void SodiumSetMusicPan(SodiumMusic music, float pan) {
@@ -2235,13 +2305,9 @@ void SodiumSetMusicPan(SodiumMusic music, float pan) {
     if (stream == NULL) {
         return;
     }
-    if (!isfinite(pan)) {
-        pan = 0.0f;
-    }
-    pan = pan < -1.0f ? -1.0f : (pan > 1.0f ? 1.0f : pan);
-    SDL_LockMutex(g_lock);
-    stream->pan = pan;
-    SDL_UnlockMutex(g_lock);
+    SodiumStreamControls controls;
+    sodium_stream_controls_music(stream, &controls);
+    sodium_stream_set_pan(&controls, pan);
 }
 
 void SodiumSetMusicFilter(SodiumMusic music, float cutoffHz) {
@@ -2252,12 +2318,9 @@ void SodiumSetMusicFilter(SodiumMusic music, float cutoffHz) {
     if (stream == NULL) {
         return;
     }
-    if (!(cutoffHz >= 0.0f) || !isfinite(cutoffHz)) {
-        cutoffHz = 0.0f;
-    }
-    SDL_LockMutex(g_lock);
-    stream->cutoff = cutoffHz;
-    SDL_UnlockMutex(g_lock);
+    SodiumStreamControls controls;
+    sodium_stream_controls_music(stream, &controls);
+    sodium_stream_set_filter(&controls, cutoffHz);
 }
 
 void SodiumSetMusicPosition(SodiumMusic music, float x, float y, float maxDistance) {
@@ -2268,16 +2331,9 @@ void SodiumSetMusicPosition(SodiumMusic music, float x, float y, float maxDistan
     if (stream == NULL) {
         return;
     }
-    SDL_LockMutex(g_lock);
-    if (isfinite(x) && isfinite(y) && maxDistance > 0.0f && isfinite(maxDistance)) {
-        stream->x = x;
-        stream->y = y;
-        stream->maxDistance = maxDistance;
-        stream->spatial = 1;
-    } else {
-        stream->spatial = 0;
-    }
-    SDL_UnlockMutex(g_lock);
+    SodiumStreamControls controls;
+    sodium_stream_controls_music(stream, &controls);
+    sodium_stream_set_position(&controls, x, y, maxDistance);
 }
 
 void SodiumSetMusicLooping(SodiumMusic music, int looping) {
@@ -2560,12 +2616,9 @@ void SodiumSetStreamSoundVolume(SodiumStreamSound sound, float volume) {
     if (data == NULL) {
         return;
     }
-    if (!(volume >= 0.0f) || !isfinite(volume)) {
-        volume = 0.0f;
-    }
-    SDL_LockMutex(g_lock);
-    data->volume = volume;
-    SDL_UnlockMutex(g_lock);
+    SodiumStreamControls controls;
+    sodium_stream_controls_sound(data, &controls);
+    sodium_stream_set_volume(&controls, volume);
 }
 
 void SodiumSetStreamSoundPan(SodiumStreamSound sound, float pan) {
@@ -2576,13 +2629,9 @@ void SodiumSetStreamSoundPan(SodiumStreamSound sound, float pan) {
     if (data == NULL) {
         return;
     }
-    if (!isfinite(pan)) {
-        pan = 0.0f;
-    }
-    pan = pan < -1.0f ? -1.0f : (pan > 1.0f ? 1.0f : pan);
-    SDL_LockMutex(g_lock);
-    data->pan = pan;
-    SDL_UnlockMutex(g_lock);
+    SodiumStreamControls controls;
+    sodium_stream_controls_sound(data, &controls);
+    sodium_stream_set_pan(&controls, pan);
 }
 
 void SodiumSetStreamSoundFilter(SodiumStreamSound sound, float cutoffHz) {
@@ -2593,15 +2642,13 @@ void SodiumSetStreamSoundFilter(SodiumStreamSound sound, float cutoffHz) {
     if (data == NULL) {
         return;
     }
-    if (!(cutoffHz >= 0.0f) || !isfinite(cutoffHz)) {
-        cutoffHz = 0.0f;
-    }
-    SDL_LockMutex(g_lock);
-    data->cutoff = cutoffHz;
-    SDL_UnlockMutex(g_lock);
+    SodiumStreamControls controls;
+    sodium_stream_controls_sound(data, &controls);
+    sodium_stream_set_filter(&controls, cutoffHz);
 }
 
-void SodiumSetStreamSoundPosition(SodiumStreamSound sound, float x, float y, float maxDistance) {
+void SodiumSetStreamSoundPosition(SodiumStreamSound sound, float x, float y,
+                                  float maxDistance) {
     if (!g_initialized) {
         return;
     }
@@ -2609,16 +2656,9 @@ void SodiumSetStreamSoundPosition(SodiumStreamSound sound, float x, float y, flo
     if (data == NULL) {
         return;
     }
-    SDL_LockMutex(g_lock);
-    if (isfinite(x) && isfinite(y) && maxDistance > 0.0f && isfinite(maxDistance)) {
-        data->x = x;
-        data->y = y;
-        data->maxDistance = maxDistance;
-        data->spatial = 1;
-    } else {
-        data->spatial = 0;
-    }
-    SDL_UnlockMutex(g_lock);
+    SodiumStreamControls controls;
+    sodium_stream_controls_sound(data, &controls);
+    sodium_stream_set_position(&controls, x, y, maxDistance);
 }
 
 int SodiumIsStreamSoundPlaying(SodiumStreamSound sound) {
