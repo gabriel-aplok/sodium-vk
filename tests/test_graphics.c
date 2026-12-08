@@ -1101,7 +1101,9 @@ static void draw_scene(SodiumTexture texture, SodiumTexture targetTexture, Sodiu
         SodiumDrawTextFont(codepointFont, "áçãA", 24.0f, 100.0f,
                            (SodiumColor){220, 180, 240, 255});
     }
-    SodiumDrawFPS(700, 24);
+    char fpsText[32];
+    snprintf(fpsText, sizeof fpsText, "%d FPS", SodiumGetFPS());
+    SodiumDrawText(fpsText, 700.0f, 24.0f, 20.0f, (SodiumColor){0, 228, 48, 255});
     const int codepoints[] = {'A', 0x00E1, 0x20AC};
     SodiumDrawTextCodepoints((SodiumFont){0}, codepoints, 3, (SodiumVec2){24.0f, 140.0f},
                              16.0f, (SodiumColor){220, 230, 245, 255});

@@ -997,9 +997,6 @@ public static partial void SodiumDrawEllipseLines(float centerX, float centerY, 
 [LibraryImport("sodium", EntryPoint = "SodiumDrawEllipsoid")]
 [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
 public static partial void SodiumDrawEllipsoid(SodiumVec3 center, float radiusX, float radiusY, float radiusZ, SodiumColor color);
-[LibraryImport("sodium", EntryPoint = "SodiumDrawFPS")]
-[UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
-public static partial void SodiumDrawFPS(int x, int y);
 [LibraryImport("sodium", EntryPoint = "SodiumDrawGrid")]
 [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
 public static partial void SodiumDrawGrid(int slices, float spacing);

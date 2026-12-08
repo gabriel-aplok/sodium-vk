@@ -1758,9 +1758,6 @@ inline void unloadFont(Font font) {
 inline void drawTextFont(Font font, const char* text, float x, float y, Color color) {
     SodiumDrawTextFont(font, text, x, y, color);
 }
-inline void drawFPS(int x, int y) {
-    SodiumDrawFPS(x, y);
-}
 inline void drawTextCodepoint(Font font, int codepoint, Vec2 position, float size,
                               Color color) {
     SodiumDrawTextCodepoint(font, codepoint, position, size, color);

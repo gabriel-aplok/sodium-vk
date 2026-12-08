@@ -1412,7 +1412,6 @@ char* SodiumTextToPascal(const char* text);
 char* SodiumTextToCamel(const char* text);
 char* SodiumTextToSnake(const char* text);
 
-void SodiumDrawFPS(int x, int y);
 void SodiumDrawTextCodepoint(SodiumFont font, int codepoint, SodiumVec2 position, float size,
                              SodiumColor tint);
 void SodiumDrawTextCodepoints(SodiumFont font, const int* codepoints, int count,

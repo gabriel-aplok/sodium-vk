@@ -204,7 +204,7 @@ The C# bindings expose the same surface. See [csharp.md](csharp.md).
     SodiumTextReplace, SodiumTextJoin, SodiumTextSplit, SodiumTextSplitFree,
     SodiumTextLength, SodiumTextIsEqual, SodiumTextFormat, SodiumTextFormatV,
     SodiumTextAppend, SodiumTextToPascal, SodiumTextToCamel, SodiumTextToSnake,
-    SodiumDrawFPS, SodiumDrawTextCodepoint, SodiumDrawTextCodepoints,
+    SodiumDrawTextCodepoint, SodiumDrawTextCodepoints,
     SodiumGetCodepointCount, SodiumGetCodepoint, SodiumGetCodepointNext,
     SodiumGetCodepointPrevious, SodiumCodepointToUTF8, SodiumTextCodepointsToUTF8,
     SodiumLoadCodepoints, SodiumUnloadCodepoints
@@ -669,7 +669,6 @@ formatted string, and `SodiumTextFormatV` takes a `va_list`.
 `SodiumTextAppend` writes at a position in a caller buffer and advances the
 position. `SodiumTextToPascal`, `SodiumTextToCamel`, and `SodiumTextToSnake`
 allocate case-converted strings from words separated by non-alphanumeric bytes.
-`SodiumDrawFPS` draws the current frame rate, and
 `SodiumDrawTextCodepoint` and `SodiumDrawTextCodepoints` draw selected
 codepoints with the built-in font or a loaded font at the requested size.
 

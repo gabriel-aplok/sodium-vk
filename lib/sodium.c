@@ -12511,16 +12511,6 @@ char* SodiumTextToSnake(const char* text) {
     return sodium_text_named_case(text, 2);
 }
 
-void SodiumDrawFPS(int x, int y) {
-    const int fps = SodiumGetFPS();
-    const SodiumColor color = fps >= 50 ? (SodiumColor){0, 228, 48, 255}
-                                        : (fps >= 30 ? (SodiumColor){255, 203, 0, 255}
-                                                     : (SodiumColor){230, 41, 55, 255});
-    char buffer[32];
-    SDL_snprintf(buffer, sizeof buffer, "%i FPS", fps);
-    SodiumDrawText(buffer, (float)x, (float)y, 20.0f, color);
-}
-
 static int sodium_text_encode_codepoint(uint32_t codepoint, char bytes[4]) {
     if (codepoint < 0x80u) {
         bytes[0] = (char)codepoint;
