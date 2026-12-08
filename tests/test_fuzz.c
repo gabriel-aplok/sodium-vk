@@ -261,16 +261,18 @@ int main(void) {
         static const int meshCounts[] = {-6, -3, 0, 3, 6};
         SodiumDrawMesh(mesh, meshCounts[(int)range(0, 5)], texture,
                        (SodiumColor){255, 255, 255, 255});
-        SodiumInstance2D instance;
-        instance.position = (SodiumVec2){weird(), weird()};
-        instance.rotation = weird();
-        instance.scale = (SodiumVec2){weird(), weird()};
-        instance.tint = (SodiumColor){200, 100, 50, 200};
-        SodiumDrawMeshInstanced(mesh, 3, &instance, (int)range(-2, 4), texture,
+        SodiumInstance2D instances[4];
+        for (int i = 0; i < 4; i++) {
+            instances[i].position = (SodiumVec2){weird(), weird()};
+            instances[i].rotation = weird();
+            instances[i].scale = (SodiumVec2){weird(), weird()};
+            instances[i].tint = (SodiumColor){200, 100, 50, 200};
+        }
+        SodiumDrawMeshInstanced(mesh, 3, instances, (int)range(-2, 4), texture,
                                 (SodiumColor){255, 255, 255, 255});
-        SodiumDrawMeshInstanced(NULL, 3, &instance, 1, texture,
+        SodiumDrawMeshInstanced(NULL, 3, instances, 1, texture,
                                 (SodiumColor){255, 255, 255, 255});
-        SodiumDrawMeshInstanced(mesh, 4, &instance, 1, texture,
+        SodiumDrawMeshInstanced(mesh, 4, instances, 1, texture,
                                 (SodiumColor){255, 255, 255, 255});
 
         char text[96];
