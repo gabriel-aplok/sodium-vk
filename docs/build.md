@@ -63,6 +63,24 @@ The demo finds `examples/assets/music.ogg` from the project root, or takes a
 music path as its first argument. `xmake` also copies the asset next to the
 binary.
 
+## box3d example
+
+`examples/box3d.c` shows a free camera over a box3d physics playground. It is
+optional and only builds when a box3d prefix is given, the same way the Windows
+cross build takes a dependency prefix. Build box3d first, then pass its prefix:
+
+    xmake f --box3d_dir=/path/to/box3d/prefix -y
+    xmake -y box3d
+
+or with CMake:
+
+    cmake -S . -B build -DSODIUM_BOX3D_ROOT=/path/to/box3d/prefix
+    cmake --build build --target box3d
+
+The prefix needs `include/box3d/box3d.h` and `lib/libbox3d.a`. `BOX3D_DIR` works
+as a fallback for both build systems. Without it the target is skipped and the
+rest of the examples build as usual.
+
 ## Windows cross-build
 
 Install `mingw-w64`, `wine64`, `ninja-build`, `zstd`, and `curl`. Then build the
