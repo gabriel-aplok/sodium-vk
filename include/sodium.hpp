@@ -972,6 +972,9 @@ inline Camera3D updateCameraOrbital(Camera3D camera, Camera3DInput input,
 inline void beginMode3D(Camera3D camera) {
     SodiumBeginMode3D(camera);
 }
+inline void beginMode3DEx(Camera3D camera, float nearPlane, float farPlane) {
+    SodiumBeginMode3DEx(camera, nearPlane, farPlane);
+}
 inline void endMode3D() {
     SodiumEndMode3D();
 }

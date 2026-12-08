@@ -7,9 +7,6 @@
 #include <string.h>
 
 #define EXAMPLE_SHADOW_SOURCE_CAPACITY 8192
-/* the library 3D pass always uses these near and far planes for the depth projection */
-#define EXAMPLE_SHADOW_NEAR 0.01f
-#define EXAMPLE_SHADOW_FAR 1000.0f
 /* world-space depth tolerance, scaled into the projected depth range */
 #define EXAMPLE_SHADOW_BIAS 0.15f
 
@@ -19,6 +16,8 @@ typedef struct ExampleShadowMap {
     SodiumShader shader;
     SodiumCamera3D lightCamera;
     SodiumMatrix lightViewProjection;
+    float nearPlane;
+    float farPlane;
     int size;
 } ExampleShadowMap;
 
@@ -87,7 +86,8 @@ static const char* example_shadow_fragment_template =
     "}\n";
 
 static inline int example_shadow_create(ExampleShadowMap* map, int size, SodiumVec3 lightPosition,
-                                        SodiumVec3 target, float extent) {
+                                        SodiumVec3 target, float extent, float nearPlane,
+                                        float farPlane) {
     memset(map, 0, sizeof *map);
     map->size = size;
     map->lightCamera.position = lightPosition;
@@ -99,8 +99,10 @@ static inline int example_shadow_create(ExampleShadowMap* map, int size, SodiumV
     const SodiumMatrix view = SodiumMatrixLookAt(lightPosition, target, map->lightCamera.up);
     /* the library orthographic projection uses fovy as the full height and the pass aspect */
     const SodiumMatrix projection =
-        SodiumMatrixOrthographic(extent, extent, EXAMPLE_SHADOW_NEAR, EXAMPLE_SHADOW_FAR);
+        SodiumMatrixOrthographic(extent, extent, nearPlane, farPlane);
     map->lightViewProjection = SodiumMatrixMultiply(projection, view);
+    map->nearPlane = nearPlane;
+    map->farPlane = farPlane;
 
     map->target = SodiumLoadRenderTargetDepth(size, size);
     map->depth = SodiumRenderTargetDepthTexture(map->target);
@@ -121,8 +123,7 @@ static inline int example_shadow_create(ExampleShadowMap* map, int size, SodiumV
     }
     char source[EXAMPLE_SHADOW_SOURCE_CAPACITY];
     char bias[32];
-    snprintf(bias, sizeof bias, "%.7g",
-             EXAMPLE_SHADOW_BIAS / EXAMPLE_SHADOW_FAR);
+    snprintf(bias, sizeof bias, "%.7g", EXAMPLE_SHADOW_BIAS / farPlane);
     const int length = snprintf(source, sizeof source, example_shadow_fragment_template,
                                 matrix, bias);
     if (length <= 0 || (size_t)length >= sizeof source) {
@@ -145,7 +146,7 @@ static inline void example_shadow_destroy(ExampleShadowMap* map) {
 static inline void example_shadow_begin(const ExampleShadowMap* map) {
     SodiumBeginRenderTargetEx(map->target, (SodiumPassOptions){1, {0, 0, 0, 255}, 1, 1.0f,
                                                               {0, 0, 0, 255}});
-    SodiumBeginMode3D(map->lightCamera);
+    SodiumBeginMode3DEx(map->lightCamera, map->nearPlane, map->farPlane);
     SodiumSetDepthTest3D(1);
     SodiumSetDepthWrite3D(1);
 }

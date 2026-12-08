@@ -3042,6 +3042,20 @@ int main(int argc, char** argv) {
     check_pixel("sodium_depth.png", WINDOW_WIDTH / 2, WINDOW_HEIGHT / 2, frontColor);
     remove("sodium_depth.png");
 
+    /* a custom clip range must keep the same depth ordering for the near object */
+    SodiumBeginDrawing();
+    SodiumClearBackground((SodiumColor){0, 0, 0, 255});
+    SodiumBeginMode3DEx(depthCamera, 1.0f, 6.0f);
+    SodiumDrawBillboard(depthCamera, (SodiumTexture){0}, (SodiumVec3){0.0f, 0.0f, 0.0f}, 1.0f,
+                        (SodiumColor){240, 40, 40, 255});
+    SodiumDrawBillboard(depthCamera, (SodiumTexture){0}, (SodiumVec3){0.0f, 0.0f, -2.0f}, 3.0f,
+                        (SodiumColor){40, 240, 40, 255});
+    SodiumEndMode3D();
+    CHECK(SodiumTakeScreenshot("sodium_depth_ex.png"));
+    SodiumEndDrawing();
+    check_pixel("sodium_depth_ex.png", WINDOW_WIDTH / 2, WINDOW_HEIGHT / 2, frontColor);
+    remove("sodium_depth_ex.png");
+
 #ifndef SODIUM_NO_SHADERC
     SodiumBeginDrawing();
     SodiumClearBackground((SodiumColor){0, 0, 0, 255});

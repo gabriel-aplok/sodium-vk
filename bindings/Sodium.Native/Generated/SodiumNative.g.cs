@@ -9,6 +9,8 @@ namespace Sodium.Native;
 
 public static class SodiumConstants
 {
+    public const float SODIUM_PROJECTION_NEAR = 0.01f;
+    public const float SODIUM_PROJECTION_FAR = 1000.0f;
     public const int SODIUM_SHADER_TEXTURE_SLOTS = 4;
     public const int SODIUM_COMPUTE_STORAGE_SLOTS = 4;
 }
@@ -748,6 +750,9 @@ public static partial void SodiumBeginDrawing();
 [LibraryImport("sodium", EntryPoint = "SodiumBeginMode3D")]
 [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
 public static partial void SodiumBeginMode3D(SodiumCamera3D camera);
+[LibraryImport("sodium", EntryPoint = "SodiumBeginMode3DEx")]
+[UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+public static partial void SodiumBeginMode3DEx(SodiumCamera3D camera, float nearPlane, float farPlane);
 [LibraryImport("sodium", EntryPoint = "SodiumBeginRenderTarget")]
 [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
 public static partial void SodiumBeginRenderTarget(SodiumRenderTarget target);

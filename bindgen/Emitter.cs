@@ -83,7 +83,22 @@ internal static class Emitter
             builder.AppendLine("{");
             foreach (CDefine define in header.Defines)
             {
-                builder.AppendLine($"    public const int {define.Name} = {define.Value.TrimEnd('u', 'U', 'l', 'L')};");
+                string value = define.Value.TrimEnd('u', 'U', 'l', 'L');
+                bool isFloat = define.Value.Contains('.') || define.Value.EndsWith('f') ||
+                               define.Value.EndsWith('F');
+                if (isFloat)
+                {
+                    string literal = value.TrimEnd('f', 'F');
+                    if (!literal.Contains('.'))
+                    {
+                        literal += ".0";
+                    }
+                    builder.AppendLine($"    public const float {define.Name} = {literal}f;");
+                }
+                else
+                {
+                    builder.AppendLine($"    public const int {define.Name} = {value};");
+                }
             }
             builder.AppendLine("}");
             builder.AppendLine();

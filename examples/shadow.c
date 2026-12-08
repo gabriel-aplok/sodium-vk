@@ -10,6 +10,9 @@
 #define WINDOW_HEIGHT 720
 #define SHADOW_SIZE 1024
 #define SHADOW_EXTENT 9.0f
+/* tight clip range around the light distance keeps depth values spread out */
+#define SHADOW_NEAR 1.0f
+#define SHADOW_FAR 40.0f
 #define SCREENSHOT_DELAY 20
 #define MODEL_COUNT 3
 
@@ -69,7 +72,7 @@ int main(int argc, char** argv) {
 
     ExampleShadowMap shadow;
     if (!example_shadow_create(&shadow, SHADOW_SIZE, kLightPosition, kLightTarget,
-                               SHADOW_EXTENT)) {
+                               SHADOW_EXTENT, SHADOW_NEAR, SHADOW_FAR)) {
         fprintf(stderr, "shadow map failed: %s\n", SodiumGetLastError());
     }
 

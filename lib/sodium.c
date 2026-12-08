@@ -92,8 +92,6 @@
 #define SODIUM_GESTURE_SWIPE_SECONDS 0.50
 #define SODIUM_GESTURE_PINCH_DISTANCE 4.0f
 #define SODIUM_MIN_LENGTH 0.000001f
-#define SODIUM_NEAR3D 0.01f
-#define SODIUM_FAR3D 1000.0f
 #define SODIUM_DEFAULT_FOVY 45.0f
 #define SODIUM_SPHERE_RINGS 16
 #define SODIUM_SPHERE_SEGMENTS 24
@@ -14044,7 +14042,8 @@ static void sodium_orthographic(float width, float height, float nearPlane, floa
     out[15] = 1.0f;
 }
 
-static void sodium_build_scene3d(const SodiumCamera3D* camera, SodiumScene3D* scene) {
+static void sodium_build_scene3d(const SodiumCamera3D* camera, float nearPlane, float farPlane,
+                                 SodiumScene3D* scene) {
     VkExtent2D extent = ctx.extent;
     if (ctx.passCount > 0 && ctx.currentPass < ctx.passCount) {
         extent = ctx.passes[ctx.currentPass].extent;
@@ -14070,10 +14069,10 @@ static void sodium_build_scene3d(const SodiumCamera3D* camera, SodiumScene3D* sc
     sodium_look_at(camera->position, camera->target, up, view);
     if (camera->projection == SODIUM_PROJECTION_ORTHOGRAPHIC) {
         const float height = fovy;
-        sodium_orthographic(height * aspect, height, SODIUM_NEAR3D, SODIUM_FAR3D, projection);
+        sodium_orthographic(height * aspect, height, nearPlane, farPlane, projection);
     } else {
-        sodium_perspective(fovy * SODIUM_DEGREES_TO_RADIANS, aspect, SODIUM_NEAR3D,
-                           SODIUM_FAR3D, projection);
+        sodium_perspective(fovy * SODIUM_DEGREES_TO_RADIANS, aspect, nearPlane, farPlane,
+                           projection);
     }
     sodium_mat4_multiply(projection, view, scene->viewProjection);
     scene->camera[0] = camera->position.x;
@@ -20249,29 +20248,44 @@ void SodiumResetLight3D(void) {
     ctx.lightEnabled3D = 1;
 }
 
-void SodiumBeginMode3D(SodiumCamera3D camera) {
+static int sodium_begin_mode3d(SodiumCamera3D camera, float nearPlane, float farPlane) {
     if (!ctx.initialized) {
         sodium_set_error("call SodiumBeginMode3D after SodiumInitWindow");
-        return;
+        return 0;
     }
     if (!ctx.frameActive) {
         sodium_set_error("call SodiumBeginMode3D inside BeginDrawing");
-        return;
+        return 0;
     }
     if (ctx.mode3DDepth >= SODIUM_MAX_MODE3D_DEPTH) {
         sodium_set_error("3D mode nesting is too deep");
-        return;
+        return 0;
+    }
+    if (!(nearPlane > 0.0f) || !isfinite(nearPlane)) {
+        nearPlane = SODIUM_PROJECTION_NEAR;
+    }
+    if (!(farPlane > nearPlane) || !isfinite(farPlane)) {
+        farPlane = SODIUM_PROJECTION_FAR;
     }
     if (!sodium_reserve((void**)&ctx.scenes3D, &ctx.sceneCapacity, ctx.sceneCount + 1,
                         sizeof(SodiumScene3D))) {
-        return;
+        return 0;
     }
-    sodium_build_scene3d(&camera, &ctx.scenes3D[ctx.sceneCount]);
+    sodium_build_scene3d(&camera, nearPlane, farPlane, &ctx.scenes3D[ctx.sceneCount]);
     ctx.scene3DStack[ctx.mode3DDepth] = ctx.sceneCount;
     ctx.currentScene3D = ctx.sceneCount;
     ctx.sceneCount++;
     ctx.mode3DDepth++;
     ctx.mode3D = 1;
+    return 1;
+}
+
+void SodiumBeginMode3D(SodiumCamera3D camera) {
+    (void)sodium_begin_mode3d(camera, SODIUM_PROJECTION_NEAR, SODIUM_PROJECTION_FAR);
+}
+
+void SodiumBeginMode3DEx(SodiumCamera3D camera, float nearPlane, float farPlane) {
+    (void)sodium_begin_mode3d(camera, nearPlane, farPlane);
 }
 
 void SodiumEndMode3D(void) {

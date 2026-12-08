@@ -158,6 +158,10 @@ typedef enum SodiumProjection {
     SODIUM_PROJECTION_ORTHOGRAPHIC
 } SodiumProjection;
 
+/* clip planes used by SodiumBeginMode3D, SodiumBeginMode3DEx takes a custom range */
+#define SODIUM_PROJECTION_NEAR 0.01f
+#define SODIUM_PROJECTION_FAR 1000.0f
+
 typedef struct SodiumCamera3D {
     SodiumVec3 position;
     SodiumVec3 target;
@@ -870,8 +874,11 @@ SodiumCamera3D SodiumUpdateCameraOrbital(SodiumCamera3D camera, SodiumCamera3DIn
                                          float lookSensitivity);
 
 /* 3D drawing needs a depth buffer and must run inside BeginDrawing.
-   fovy is in degrees for perspective and a world height for orthographic. */
+   fovy is in degrees for perspective and a world height for orthographic.
+   The plain call uses SODIUM_PROJECTION_NEAR and SODIUM_PROJECTION_FAR; the Ex
+   variant takes a custom clip range, which a shadow map wants tight. */
 void SodiumBeginMode3D(SodiumCamera3D camera);
+void SodiumBeginMode3DEx(SodiumCamera3D camera, float nearPlane, float farPlane);
 void SodiumEndMode3D(void);
 void SodiumDrawCube(SodiumVec3 center, float width, float height, float length,
                     SodiumColor color);

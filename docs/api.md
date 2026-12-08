@@ -54,7 +54,7 @@ The C# bindings expose the same surface. See [csharp.md](csharp.md).
     SodiumSetDepthTest3D, SodiumIsDepthTest3D, SodiumSetDepthWrite3D,
     SodiumIsDepthWrite3D, SodiumSetCullMode3D, SodiumGetCullMode3D,
     SodiumResetRenderState3D, SodiumSetMSAA, SodiumTakeScreenshot
-    SodiumBeginMode3D, SodiumEndMode3D, SodiumGetScreenToWorldRay
+    SodiumBeginMode3D, SodiumBeginMode3DEx, SodiumEndMode3D, SodiumGetScreenToWorldRay
     SodiumDrawCube, SodiumDrawSphere, SodiumDrawGrid, SodiumDrawLine3D,
     SodiumDrawCubeWires, SodiumDrawSphereWires, SodiumDrawPoint3D,
     SodiumDrawCubeV, SodiumDrawCubeWiresV, SodiumDrawCylinder, SodiumDrawCone,
@@ -354,7 +354,10 @@ camera value, so mouse picking works without an active camera.
 a position, target, up vector, field of view, and a perspective or orthographic
 projection. `fovy` is in degrees for perspective and a world height for
 orthographic. Start 3D mode after `SodiumBeginRenderTarget` when drawing into a
-target, so the projection uses that target's aspect. `SodiumDrawCube`,
+target, so the projection uses that target's aspect. The plain call clips at
+`SODIUM_PROJECTION_NEAR` and `SODIUM_PROJECTION_FAR`. `SodiumBeginMode3DEx` takes
+a custom near and far range. A shadow map uses a tight range so stored and
+compared depths stay apart, and builds its light matrix with the same values. `SodiumDrawCube`,
 `SodiumDrawSphere`, `SodiumDrawGrid`, and `SodiumDrawLine3D` use flat vertex
 colors with a fixed directional light.
 `SodiumDrawCubeWires` and `SodiumDrawSphereWires` draw outlines, and
