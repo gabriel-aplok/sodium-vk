@@ -68,6 +68,7 @@ using BlendMode = SodiumBlendMode;
 using TextureFilter = SodiumTextureFilter;
 using TextureWrap = SodiumTextureWrap;
 using MeshVertex = SodiumMeshVertex;
+using Instance2D = SodiumInstance2D;
 using PixelFormat = SodiumPixelFormat;
 using SpriteSheet = SodiumSpriteSheet;
 using SpriteAnimation = SodiumSpriteAnimation;
@@ -499,6 +500,10 @@ inline void drawPolygon(Vec2 center, int sides, float radius, float rotation, Co
 }
 inline void drawMesh(const MeshVertex* vertices, int count, Texture texture, Color tint) {
     SodiumDrawMesh(vertices, count, texture, tint);
+}
+inline void drawMeshInstanced(const MeshVertex* vertices, int count, const Instance2D* instances,
+                              int instanceCount, Texture texture, Color tint) {
+    SodiumDrawMeshInstanced(vertices, count, instances, instanceCount, texture, tint);
 }
 inline Rectangle spriteFrameRect(SpriteSheet sheet, int frame, Texture texture) {
     return SodiumSpriteFrameRect(sheet, frame, texture);

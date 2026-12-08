@@ -112,6 +112,7 @@
 #define SODIUM_RANGE_3D_TRIANGLES 1
 #define SODIUM_RANGE_3D_LINES 2
 #define SODIUM_RANGE_3D_MESH 3
+#define SODIUM_RANGE_2D_INSTANCED 4
 
 #define SODIUM_GLB_MAGIC 0x46546C67u
 #define SODIUM_GLB_JSON_CHUNK 0x4E4F534Au
@@ -578,6 +579,8 @@ typedef struct SodiumContext {
     VkPipelineLayout meshPipelineLayout;
     VkPipeline pipelines[SODIUM_PIPELINE_LAYOUTS][SODIUM_SAMPLE_CLASSES]
                         [SODIUM_BLEND_MODE_COUNT];
+    VkPipeline pipelines2DInstanced[SODIUM_PIPELINE_LAYOUTS][SODIUM_SAMPLE_CLASSES]
+                                   [SODIUM_BLEND_MODE_COUNT];
     VkPipeline pipelines3D[SODIUM_PIPELINE_LAYOUTS][SODIUM_SAMPLE_CLASSES]
                           [SODIUM_BLEND_MODE_COUNT][SODIUM_3D_TOPOLOGY_COUNT];
     VkFormat pipelineFormat;
@@ -2843,7 +2846,7 @@ static int sodium_build_pipeline(VkShaderModule vertexShader, VkShaderModule fra
     stages[1].stage = VK_SHADER_STAGE_FRAGMENT_BIT;
     stages[1].module = fragmentShader;
 
-    const int is3D = kind != SODIUM_RANGE_2D;
+    const int is3D = kind != SODIUM_RANGE_2D && kind != SODIUM_RANGE_2D_INSTANCED;
     const uint32_t attributeLimit = is3D ? 5u : 3u;
 
     VkVertexInputBindingDescription binding = {0};
@@ -3149,12 +3152,13 @@ static void sodium_destroy_pipelines3D(void) {
 }
 
 static int sodium_create_pipeline(void) {
-    const uint32_t* codes[4] = {kSodiumVertexSpirv, kSodiumFragmentSpirv, kSodium3DVertexSpirv,
-                                kSodium3DFragmentSpirv};
-    const size_t sizes[4] = {sizeof(kSodiumVertexSpirv), sizeof(kSodiumFragmentSpirv),
-                             sizeof(kSodium3DVertexSpirv), sizeof(kSodium3DFragmentSpirv)};
-    VkShaderModule modules[4] = {0};
-    for (uint32_t index = 0; index < 4; index++) {
+    const uint32_t* codes[5] = {kSodiumVertexSpirv, kSodiumFragmentSpirv, kSodium3DVertexSpirv,
+                                kSodium3DFragmentSpirv, kSodiumInstancedVertexSpirv};
+    const size_t sizes[5] = {sizeof(kSodiumVertexSpirv), sizeof(kSodiumFragmentSpirv),
+                             sizeof(kSodium3DVertexSpirv), sizeof(kSodium3DFragmentSpirv),
+                             sizeof(kSodiumInstancedVertexSpirv)};
+    VkShaderModule modules[5] = {0};
+    for (uint32_t index = 0; index < 5; index++) {
         modules[index] = sodium_create_shader_module(codes[index], sizes[index]);
         if (modules[index] == VK_NULL_HANDLE) {
             for (uint32_t done = 0; done < index; done++) {
@@ -3179,6 +3183,13 @@ static int sodium_create_pipeline(void) {
                                               &ctx.pipelines[layout][sampleClass][mode]);
             }
             for (uint32_t mode = 0; mode < SODIUM_BLEND_MODE_COUNT && built; mode++) {
+                built = sodium_build_pipeline(modules[4], modules[1], (SodiumBlendMode)mode,
+                                              samples, SODIUM_RANGE_2D_INSTANCED, 0x7u,
+                                              (int)layout,
+                                              &ctx.pipelines2DInstanced[layout][sampleClass]
+                                                                       [mode]);
+            }
+            for (uint32_t mode = 0; mode < SODIUM_BLEND_MODE_COUNT && built; mode++) {
                 for (uint32_t topology = 0; topology < SODIUM_3D_TOPOLOGY_COUNT && built;
                      topology++) {
                     const uint32_t kind =
@@ -3194,7 +3205,7 @@ static int sodium_create_pipeline(void) {
         }
     }
 
-    for (uint32_t index = 0; index < 4; index++) {
+    for (uint32_t index = 0; index < 5; index++) {
         vkDestroyShaderModule(ctx.device, modules[index], NULL);
     }
     if (!built) {
@@ -3205,6 +3216,12 @@ static int sodium_create_pipeline(void) {
                         vkDestroyPipeline(ctx.device,
                                           ctx.pipelines[layout][sampleClass][mode], NULL);
                         ctx.pipelines[layout][sampleClass][mode] = VK_NULL_HANDLE;
+                    }
+                    if (ctx.pipelines2DInstanced[layout][sampleClass][mode] != VK_NULL_HANDLE) {
+                        vkDestroyPipeline(ctx.device,
+                                          ctx.pipelines2DInstanced[layout][sampleClass][mode],
+                                          NULL);
+                        ctx.pipelines2DInstanced[layout][sampleClass][mode] = VK_NULL_HANDLE;
                     }
                 }
             }
@@ -3510,6 +3527,11 @@ static int sodium_recreate_pipeline(void) {
                     vkDestroyPipeline(ctx.device,
                                       ctx.pipelines[layout][sampleClass][mode], NULL);
                     ctx.pipelines[layout][sampleClass][mode] = VK_NULL_HANDLE;
+                }
+                if (ctx.pipelines2DInstanced[layout][sampleClass][mode] != VK_NULL_HANDLE) {
+                    vkDestroyPipeline(ctx.device,
+                                      ctx.pipelines2DInstanced[layout][sampleClass][mode], NULL);
+                    ctx.pipelines2DInstanced[layout][sampleClass][mode] = VK_NULL_HANDLE;
                 }
             }
         }
@@ -4969,6 +4991,11 @@ static void sodium_shutdown(void) {
                         vkDestroyPipeline(ctx.device,
                                           ctx.pipelines[layout][sampleClass][mode], NULL);
                     }
+                    if (ctx.pipelines2DInstanced[layout][sampleClass][mode] != VK_NULL_HANDLE) {
+                        vkDestroyPipeline(ctx.device,
+                                          ctx.pipelines2DInstanced[layout][sampleClass][mode],
+                                          NULL);
+                    }
                 }
             }
         }
@@ -5350,15 +5377,19 @@ static int sodium_scissor_equal(VkRect2D a, VkRect2D b) {
            a.extent.width == b.extent.width && a.extent.height == b.extent.height;
 }
 
-static int sodium_begin_range(uint32_t textureId) {
+static int sodium_begin_range_kind(uint32_t kind, uint32_t textureId, uint32_t firstInstance,
+                                   uint32_t instanceCount) {
     const VkRect2D scissor = sodium_current_scissor();
+    const uint32_t shaderId = kind == SODIUM_RANGE_2D ? ctx.currentShader : 0;
     if (ctx.rangeCount > 0) {
         const SodiumRange* last = &ctx.ranges[ctx.rangeCount - 1];
-        if (last->kind == SODIUM_RANGE_2D && last->textureId == textureId &&
-            last->shaderId == ctx.currentShader &&
+        const int instancesMatch = kind != SODIUM_RANGE_2D_INSTANCED ||
+                                   (last->firstInstance == firstInstance &&
+                                    last->instanceCount == instanceCount);
+        if (last->kind == kind && last->textureId == textureId && last->shaderId == shaderId &&
             last->shaderSequence == ctx.shaderValueSequence &&
-            last->blendMode == (uint32_t)ctx.blendMode &&
-            last->pass == ctx.currentPass && sodium_scissor_equal(last->scissor, scissor)) {
+            last->blendMode == (uint32_t)ctx.blendMode && last->pass == ctx.currentPass &&
+            instancesMatch && sodium_scissor_equal(last->scissor, scissor)) {
             return 1;
         }
     }
@@ -5371,30 +5402,34 @@ static int sodium_begin_range(uint32_t textureId) {
     range->firstVertex = ctx.stream2D.count;
     range->vertexCount = 0;
     range->vertexBuffer = VK_NULL_HANDLE;
-    range->firstInstance = 0;
-    range->instanceCount = 1;
+    range->firstInstance = kind == SODIUM_RANGE_2D_INSTANCED ? firstInstance : 0;
+    range->instanceCount = kind == SODIUM_RANGE_2D_INSTANCED ? instanceCount : 1;
     range->textureId = textureId;
     range->normalTextureId = SODIUM_WHITE_TEXTURE_ID;
     range->normalScale = 0.0f;
-    range->shaderId = ctx.currentShader;
+    range->shaderId = shaderId;
     range->shaderSequence = ctx.shaderValueSequence;
     range->blendMode = (uint32_t)ctx.blendMode;
     range->pass = ctx.currentPass;
-    range->kind = SODIUM_RANGE_2D;
+    range->kind = kind;
     range->scene = 0;
     range->depthTest = 0;
     range->depthWrite = 0;
     range->cullMode = (int)SODIUM_CULL_NONE;
     range->scissor = scissor;
-    if (ctx.currentShader != 0) {
-        memcpy(range->uniforms, ctx.shaders[ctx.currentShader - 1].values,
-               sizeof range->uniforms);
+    if (shaderId != 0) {
+        memcpy(range->uniforms, ctx.shaders[shaderId - 1].values, sizeof range->uniforms);
     } else {
         memset(range->uniforms, 0, sizeof range->uniforms);
     }
     ctx.rangeCount++;
     return 1;
 }
+
+static int sodium_begin_range(uint32_t textureId) {
+    return sodium_begin_range_kind(SODIUM_RANGE_2D, textureId, 0, 1);
+}
+
 
 static int sodium_begin_range3D(uint32_t kind, uint32_t scene, uint32_t textureId,
                                 uint32_t normalTextureId, float normalScale,
@@ -5518,6 +5553,38 @@ static SodiumVertex* sodium_allocate_vertices(uint32_t count, uint32_t textureId
         return NULL;
     }
     if (!sodium_begin_range(textureId)) {
+        return NULL;
+    }
+    const SodiumRange* range = &ctx.ranges[ctx.rangeCount - 1];
+    if (range->scissor.extent.width == 0 || range->scissor.extent.height == 0) {
+        return NULL;
+    }
+    if (stream->count + count > stream->capacity) {
+        if (!sodium_grow_stream(stream, stream->count + count, SODIUM_INITIAL_VERTICES,
+                                sizeof(SodiumVertex))) {
+            ctx.batchOverflowed = 1;
+            return NULL;
+        }
+    }
+    SodiumVertex* vertices = (SodiumVertex*)stream->mapped[ctx.currentFrame] + stream->count;
+    stream->count += count;
+    ctx.ranges[ctx.rangeCount - 1].vertexCount += count;
+    return vertices;
+}
+
+static SodiumVertex* sodium_allocate_vertices_instanced(uint32_t count, uint32_t textureId,
+                                                         uint32_t firstInstance,
+                                                         uint32_t instanceCount) {
+    if (!ctx.frameActive) {
+        return NULL;
+    }
+    SodiumVertexStream* stream = &ctx.stream2D;
+    if (count > UINT32_MAX - stream->count) {
+        ctx.batchOverflowed = 1;
+        return NULL;
+    }
+    if (!sodium_begin_range_kind(SODIUM_RANGE_2D_INSTANCED, textureId, firstInstance,
+                                 instanceCount)) {
         return NULL;
     }
     const SodiumRange* range = &ctx.ranges[ctx.rangeCount - 1];
@@ -7953,19 +8020,19 @@ void SodiumEndDrawing(void) {
             if (range->vertexCount == 0 && range->kind != SODIUM_RANGE_3D_MESH) {
                 continue;
             }
-            if (range->kind != SODIUM_RANGE_2D) {
-                if (!lightSetBound) {
-                    vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS,
-                                            ctx.pipelineLayout, 1, 1,
-                                            &ctx.lightSets[ctx.currentFrame], 0, NULL);
-                    lightSetBound = 1;
-                }
-                if (!instanceSetBound) {
-                    vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS,
-                                            ctx.pipelineLayout, 3, 1,
-                                            &ctx.instanceSets[ctx.currentFrame], 0, NULL);
-                    instanceSetBound = 1;
-                }
+            const int is3DRange =
+                range->kind != SODIUM_RANGE_2D && range->kind != SODIUM_RANGE_2D_INSTANCED;
+            if (is3DRange && !lightSetBound) {
+                vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS,
+                                        ctx.pipelineLayout, 1, 1,
+                                        &ctx.lightSets[ctx.currentFrame], 0, NULL);
+                lightSetBound = 1;
+            }
+            if ((is3DRange || range->kind == SODIUM_RANGE_2D_INSTANCED) && !instanceSetBound) {
+                vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS,
+                                        ctx.pipelineLayout, 3, 1,
+                                        &ctx.instanceSets[ctx.currentFrame], 0, NULL);
+                instanceSetBound = 1;
             }
 
             const SodiumVertexStream* stream;
@@ -7973,12 +8040,17 @@ void SodiumEndDrawing(void) {
             VkPipeline pipeline;
             const void* pushData;
             uint32_t pushSize;
-            if (range->kind == SODIUM_RANGE_2D) {
-                pipeline =
-                    range->shaderId == 0
-                        ? ctx.pipelines[passLayout][sampleClass][range->blendMode]
-                        : ctx.shaders[range->shaderId - 1]
-                              .pipelines[passLayout][sampleClass][range->blendMode];
+            if (range->kind == SODIUM_RANGE_2D || range->kind == SODIUM_RANGE_2D_INSTANCED) {
+                if (range->kind == SODIUM_RANGE_2D_INSTANCED) {
+                    pipeline = ctx.pipelines2DInstanced[passLayout][sampleClass]
+                                                       [range->blendMode];
+                } else {
+                    pipeline =
+                        range->shaderId == 0
+                            ? ctx.pipelines[passLayout][sampleClass][range->blendMode]
+                            : ctx.shaders[range->shaderId - 1]
+                                  .pipelines[passLayout][sampleClass][range->blendMode];
+                }
                 push2D.screen[0] = (float)pass->extent.width;
                 push2D.screen[1] = (float)pass->extent.height;
                 memcpy(push2D.values, range->uniforms, sizeof push2D.values);
@@ -8028,7 +8100,7 @@ void SodiumEndDrawing(void) {
                 boundPipeline = pipeline;
             }
 
-            if (range->kind != SODIUM_RANGE_2D) {
+            if (is3DRange) {
                 if (range->depthTest != boundDepthTest) {
                     vkCmdSetDepthTestEnable(commandBuffer,
                                             range->depthTest ? VK_TRUE : VK_FALSE);
@@ -8084,7 +8156,7 @@ void SodiumEndDrawing(void) {
                 SodiumShaderData* shader = &ctx.shaders[range->shaderId - 1];
                 sodium_refresh_shader_textures(shader);
                 extraSet = shader->textureSets[ctx.currentFrame];
-            } else if (range->kind != SODIUM_RANGE_2D) {
+            } else if (is3DRange) {
                 SodiumTextureData* normal = &ctx.textures[range->normalTextureId - 1];
                 if (!sodium_ensure_texture_extra_set(normal)) {
                     continue;
@@ -19575,6 +19647,32 @@ static int sodium_append_instances(const SodiumInstanceData* instances, uint32_t
     return 1;
 }
 
+static void sodium_write_instance2d(SodiumInstanceData* data, const SodiumInstance2D* instance,
+                                   SodiumColor tint) {
+    memset(data, 0, sizeof *data);
+    const float radians = instance->rotation * SODIUM_DEGREES_TO_RADIANS;
+    const float sine = sinf(radians);
+    const float cosine = cosf(radians);
+    data->transform[0] = cosine * instance->scale.x;
+    data->transform[1] = sine * instance->scale.x;
+    data->transform[4] = -sine * instance->scale.y;
+    data->transform[5] = cosine * instance->scale.y;
+    data->transform[10] = 1.0f;
+    data->transform[12] = instance->position.x;
+    data->transform[13] = instance->position.y;
+    data->transform[15] = 1.0f;
+    const SodiumColor color = {
+        (unsigned char)((unsigned int)instance->tint.r * tint.r / 255u),
+        (unsigned char)((unsigned int)instance->tint.g * tint.g / 255u),
+        (unsigned char)((unsigned int)instance->tint.b * tint.b / 255u),
+        (unsigned char)((unsigned int)instance->tint.a * tint.a / 255u)};
+    data->color[0] = sodium_srgb_table[color.r];
+    data->color[1] = sodium_srgb_table[color.g];
+    data->color[2] = sodium_srgb_table[color.b];
+    data->color[3] = (float)color.a / SODIUM_COLOR_SCALE;
+    data->params[0] = 1.0f;
+}
+
 static VkBuffer sodium_update_mesh_cache(SodiumModelData* data, SodiumModelMesh* mesh) {
     if (mesh->vertexCount == 0) {
         return VK_NULL_HANDLE;
@@ -21289,6 +21387,69 @@ int SodiumExportImage(SodiumImage image, const char* fileName) {
     }
     return sodium_write_png(fileName, image.width, image.height, SDL_PIXELFORMAT_ABGR8888, 4,
                             image.pixels);
+}
+
+void SodiumDrawMeshInstanced(const SodiumMeshVertex* vertices, int count,
+                             const SodiumInstance2D* instances, int instanceCount,
+                             SodiumTexture texture, SodiumColor tint) {
+    if (!ctx.initialized || !ctx.frameActive || vertices == NULL || count <= 0 ||
+        count % 3 != 0 || instances == NULL || instanceCount <= 0 ||
+        (uint64_t)count > UINT32_MAX || (uint64_t)instanceCount > UINT32_MAX) {
+        return;
+    }
+    uint32_t textureId = SODIUM_WHITE_TEXTURE_ID;
+    if (texture.id != 0) {
+        if (sodium_get_texture(texture) == NULL) {
+            return;
+        }
+        textureId = texture.id;
+    }
+    for (int index = 0; index < instanceCount; index++) {
+        const SodiumInstance2D* instance = &instances[index];
+        if (!isfinite(instance->position.x) || !isfinite(instance->position.y) ||
+            !isfinite(instance->rotation) || !isfinite(instance->scale.x) ||
+            !isfinite(instance->scale.y) || !(instance->scale.x > 0.0f) ||
+            !(instance->scale.y > 0.0f)) {
+            return;
+        }
+    }
+    if ((size_t)instanceCount > SIZE_MAX / sizeof(SodiumInstanceData)) {
+        return;
+    }
+    SodiumInstanceData* data = malloc((size_t)instanceCount * sizeof(SodiumInstanceData));
+    if (data == NULL) {
+        return;
+    }
+    for (int index = 0; index < instanceCount; index++) {
+        sodium_write_instance2d(&data[index], &instances[index], tint);
+    }
+    uint32_t firstInstance = 0;
+    const int appended = sodium_append_instances(data, (uint32_t)instanceCount, &firstInstance);
+    free(data);
+    if (!appended) {
+        return;
+    }
+    SodiumVertex* target = sodium_allocate_vertices_instanced(
+        (uint32_t)count, textureId, firstInstance, (uint32_t)instanceCount);
+    if (target == NULL) {
+        return;
+    }
+    for (int index = 0; index < count; index++) {
+        const SodiumMeshVertex* source = &vertices[index];
+        const SodiumColor color = {
+            (unsigned char)((unsigned int)source->color.r * tint.r / 255u),
+            (unsigned char)((unsigned int)source->color.g * tint.g / 255u),
+            (unsigned char)((unsigned int)source->color.b * tint.b / 255u),
+            (unsigned char)((unsigned int)source->color.a * tint.a / 255u)};
+        target[index].x = source->x;
+        target[index].y = source->y;
+        target[index].u = source->u;
+        target[index].v = source->v;
+        target[index].r = sodium_srgb_table[color.r];
+        target[index].g = sodium_srgb_table[color.g];
+        target[index].b = sodium_srgb_table[color.b];
+        target[index].a = (float)color.a / SODIUM_COLOR_SCALE;
+    }
 }
 
 SodiumRectangle SodiumSpriteFrameRect(SodiumSpriteSheet sheet, int frame,

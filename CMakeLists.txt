@@ -192,6 +192,7 @@ set(SODIUM_VERTEX_SPV ${SODIUM_SHADER_DIR}/sodium.vert.spv)
 set(SODIUM_FRAGMENT_SPV ${SODIUM_SHADER_DIR}/sodium.frag.spv)
 set(SODIUM_VERTEX3D_SPV ${SODIUM_SHADER_DIR}/sodium3d.vert.spv)
 set(SODIUM_FRAGMENT3D_SPV ${SODIUM_SHADER_DIR}/sodium3d.frag.spv)
+set(SODIUM_INSTANCED_VERTEX_SPV ${SODIUM_SHADER_DIR}/sodium_instanced.vert.spv)
 set(SODIUM_SPIRV_HEADER ${CMAKE_CURRENT_BINARY_DIR}/sodium_spirv.h)
 file(MAKE_DIRECTORY ${SODIUM_SHADER_DIR})
 add_custom_command(
@@ -219,16 +220,24 @@ add_custom_command(
     DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/lib/shaders/sodium3d.frag
     VERBATIM)
 add_custom_command(
+    OUTPUT ${SODIUM_INSTANCED_VERTEX_SPV}
+    COMMAND ${SODIUM_GLSLC_EXECUTABLE} -O -o ${SODIUM_INSTANCED_VERTEX_SPV}
+            ${CMAKE_CURRENT_SOURCE_DIR}/lib/shaders/sodium_instanced.vert
+    DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/lib/shaders/sodium_instanced.vert
+    VERBATIM)
+add_custom_command(
     OUTPUT ${SODIUM_SPIRV_HEADER}
     COMMAND ${CMAKE_COMMAND}
             -DVERTEX_SPV=${SODIUM_VERTEX_SPV}
             -DFRAGMENT_SPV=${SODIUM_FRAGMENT_SPV}
             -DVERTEX3D_SPV=${SODIUM_VERTEX3D_SPV}
             -DFRAGMENT3D_SPV=${SODIUM_FRAGMENT3D_SPV}
+            -DINSTANCED_VERTEX_SPV=${SODIUM_INSTANCED_VERTEX_SPV}
             -DOUTPUT=${SODIUM_SPIRV_HEADER}
             -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_spirv.cmake
     DEPENDS ${SODIUM_VERTEX_SPV} ${SODIUM_FRAGMENT_SPV}
             ${SODIUM_VERTEX3D_SPV} ${SODIUM_FRAGMENT3D_SPV}
+            ${SODIUM_INSTANCED_VERTEX_SPV}
             ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_spirv.cmake
     VERBATIM)
 

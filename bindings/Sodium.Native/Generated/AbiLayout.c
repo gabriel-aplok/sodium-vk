@@ -68,6 +68,11 @@ int main(void)
     printf("field SodiumImage pixels %zu\n", offsetof(SodiumImage, pixels));
     printf("field SodiumImage width %zu\n", offsetof(SodiumImage, width));
     printf("field SodiumImage height %zu\n", offsetof(SodiumImage, height));
+    printf("struct SodiumInstance2D %zu\n", sizeof(SodiumInstance2D));
+    printf("field SodiumInstance2D position %zu\n", offsetof(SodiumInstance2D, position));
+    printf("field SodiumInstance2D rotation %zu\n", offsetof(SodiumInstance2D, rotation));
+    printf("field SodiumInstance2D scale %zu\n", offsetof(SodiumInstance2D, scale));
+    printf("field SodiumInstance2D tint %zu\n", offsetof(SodiumInstance2D, tint));
     printf("struct SodiumInstance3D %zu\n", sizeof(SodiumInstance3D));
     printf("field SodiumInstance3D position %zu\n", offsetof(SodiumInstance3D, position));
     printf("field SodiumInstance3D rotationAxis %zu\n", offsetof(SodiumInstance3D, rotationAxis));

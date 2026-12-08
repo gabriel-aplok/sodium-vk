@@ -1246,6 +1246,19 @@ int SodiumGenTextureMipmaps(SodiumTexture texture);
 void SodiumDrawMesh(const SodiumMeshVertex* vertices, int count, SodiumTexture texture,
                     SodiumColor tint);
 
+/* rotation is in degrees, scale is per axis, tint multiplies the vertex color */
+typedef struct SodiumInstance2D {
+    SodiumVec2 position;
+    float rotation;
+    SodiumVec2 scale;
+    SodiumColor tint;
+} SodiumInstance2D;
+
+/* triangle list, both counts must be positive, count must be a multiple of 3 */
+void SodiumDrawMeshInstanced(const SodiumMeshVertex* vertices, int count,
+                             const SodiumInstance2D* instances, int instanceCount,
+                             SodiumTexture texture, SodiumColor tint);
+
 SodiumRectangle SodiumSpriteFrameRect(SodiumSpriteSheet sheet, int frame, SodiumTexture texture);
 void SodiumDrawSprite(SodiumTexture texture, SodiumSpriteSheet sheet, int frame,
                       SodiumRectangle dest, SodiumVec2 origin, float rotation, int flipX,

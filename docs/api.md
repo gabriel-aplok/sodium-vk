@@ -169,7 +169,7 @@ The C# bindings expose the same surface. See [csharp.md](csharp.md).
     SodiumLoadImageFromTexture, SodiumLoadTextureFromImage
     SodiumDrawTexture, SodiumDrawTexturePro, SodiumDrawTextureEx,
     SodiumDrawTextureRec, SodiumDrawTextureTiled, SodiumDrawTexturePoly,
-    SodiumDrawMesh
+    SodiumDrawMesh, SodiumDrawMeshInstanced
     SodiumLoadAtlas, SodiumUnloadAtlas, SodiumAtlasTexture, SodiumGetAtlasFrame,
     SodiumGetAtlasFrameCount, SodiumGetAtlasFrameName, SodiumDrawAtlasFrame
     SodiumCreateAssetManager, SodiumDestroyAssetManager, SodiumGetTextureAsset,
@@ -712,7 +712,9 @@ writes it when the frame ends. It supports 8-bit BGRA and RGBA, the 10-bit
 writes any of those pixel formats from memory.
 
 `SodiumDrawMesh` draws a triangle list from position, uv, and color vertices with
-an optional texture and tint.
+an optional texture and tint. `SodiumDrawMeshInstanced` draws the same list once
+per `SodiumInstance2D`, applying position, rotation in degrees, per-axis scale,
+and tint on the GPU through a shared instance buffer with `SodiumDrawModelInstanced`.
 
 `SodiumLoadImage` reads pixels as RGBA8. `SodiumLoadImageFromMemory` decodes an
 encoded buffer, `SodiumLoadImageRaw` reads raw pixels with a byte header, and

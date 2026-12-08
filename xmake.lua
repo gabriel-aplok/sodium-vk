@@ -28,6 +28,7 @@ local sodium_shaders = {
     {source = "lib/shaders/sodium.frag", name = "kSodiumFragmentSpirv"},
     {source = "lib/shaders/sodium3d.vert", name = "kSodium3DVertexSpirv"},
     {source = "lib/shaders/sodium3d.frag", name = "kSodium3DFragmentSpirv"},
+    {source = "lib/shaders/sodium_instanced.vert", name = "kSodiumInstancedVertexSpirv"},
 }
 
 target("sodium")

@@ -1068,6 +1068,14 @@ static void draw_scene(SodiumTexture texture, SodiumTexture targetTexture, Sodiu
     };
     SodiumDrawMesh(mesh, 3, texture, (SodiumColor){255, 255, 255, 255});
     SodiumDrawMesh(mesh, 3, (SodiumTexture){0}, (SodiumColor){255, 255, 255, 255});
+    const SodiumInstance2D instances[2] = {
+        {{500.0f, 400.0f}, 0.0f, {1.0f, 1.0f}, {255, 255, 255, 255}},
+        {{580.0f, 400.0f}, 30.0f, {0.5f, 2.0f}, {255, 180, 90, 255}},
+    };
+    SodiumDrawMeshInstanced(mesh, 3, instances, 2, texture,
+                            (SodiumColor){255, 255, 255, 255});
+    SodiumDrawMeshInstanced(mesh, 3, instances, 2, (SodiumTexture){0},
+                            (SodiumColor){255, 255, 255, 255});
 
     static const SodiumBlendMode modes[4] = {SODIUM_BLEND_ALPHA, SODIUM_BLEND_ADDITIVE,
                                              SODIUM_BLEND_MULTIPLY, SODIUM_BLEND_NONE};

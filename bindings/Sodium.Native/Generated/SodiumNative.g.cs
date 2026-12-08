@@ -441,6 +441,15 @@ public unsafe partial struct SodiumInputMap
 }
 
 [StructLayout(LayoutKind.Sequential)]
+public unsafe partial struct SodiumInstance2D
+{
+    public SodiumVec2 position;
+    public float rotation;
+    public SodiumVec2 scale;
+    public SodiumColor tint;
+}
+
+[StructLayout(LayoutKind.Sequential)]
 public unsafe partial struct SodiumInstance3D
 {
     public SodiumVec3 position;
@@ -1009,6 +1018,9 @@ public static partial void SodiumDrawLine3D(SodiumVec3 start, SodiumVec3 end, So
 [LibraryImport("sodium", EntryPoint = "SodiumDrawMesh")]
 [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
 public static unsafe partial void SodiumDrawMesh(SodiumMeshVertex* vertices, int count, SodiumTexture texture, SodiumColor tint);
+[LibraryImport("sodium", EntryPoint = "SodiumDrawMeshInstanced")]
+[UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+public static unsafe partial void SodiumDrawMeshInstanced(SodiumMeshVertex* vertices, int count, SodiumInstance2D* instances, int instanceCount, SodiumTexture texture, SodiumColor tint);
 [LibraryImport("sodium", EntryPoint = "SodiumDrawMeshShaderTasks")]
 [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
 public static partial void SodiumDrawMeshShaderTasks(SodiumShader shader, SodiumTexture texture, int groupsX, int groupsY, int groupsZ);

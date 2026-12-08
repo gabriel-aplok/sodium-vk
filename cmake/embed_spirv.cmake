@@ -26,14 +26,16 @@ function(embed_array spv_path symbol output)
 endfunction()
 
 if(NOT DEFINED VERTEX_SPV OR NOT DEFINED FRAGMENT_SPV OR
-   NOT DEFINED VERTEX3D_SPV OR NOT DEFINED FRAGMENT3D_SPV OR NOT DEFINED OUTPUT)
-    message(FATAL_ERROR "VERTEX_SPV, FRAGMENT_SPV, VERTEX3D_SPV, FRAGMENT3D_SPV, and OUTPUT are required")
+   NOT DEFINED VERTEX3D_SPV OR NOT DEFINED FRAGMENT3D_SPV OR
+   NOT DEFINED INSTANCED_VERTEX_SPV OR NOT DEFINED OUTPUT)
+    message(FATAL_ERROR "VERTEX_SPV, FRAGMENT_SPV, VERTEX3D_SPV, FRAGMENT3D_SPV, INSTANCED_VERTEX_SPV, and OUTPUT are required")
 endif()
 
 embed_array("${VERTEX_SPV}" kSodiumVertexSpirv vertex_array)
 embed_array("${FRAGMENT_SPV}" kSodiumFragmentSpirv fragment_array)
 embed_array("${VERTEX3D_SPV}" kSodium3DVertexSpirv vertex3d_array)
 embed_array("${FRAGMENT3D_SPV}" kSodium3DFragmentSpirv fragment3d_array)
+embed_array("${INSTANCED_VERTEX_SPV}" kSodiumInstancedVertexSpirv instanced_vertex_array)
 set(header "#ifndef SODIUM_SPIRV_H\n#define SODIUM_SPIRV_H\n\n#include <stdint.h>\n\n")
-string(APPEND header "${vertex_array}\n${fragment_array}\n${vertex3d_array}\n${fragment3d_array}\n#endif\n")
+string(APPEND header "${vertex_array}\n${fragment_array}\n${vertex3d_array}\n${fragment3d_array}\n${instanced_vertex_array}\n#endif\n")
 file(WRITE "${OUTPUT}" "${header}")
