@@ -1460,21 +1460,26 @@ static int sodium_reserve_descriptor_set(void) {
     return 1;
 }
 
-#ifndef NDEBUG
-static int sodium_has_instance_layer(const char* name) {
+typedef VkResult (*SodiumEnumerateProperties)(void* data, uint32_t* count, void* properties);
+
+static int sodium_has_named_property(void* data, SodiumEnumerateProperties enumerate,
+                                     size_t stride, size_t nameOffset, const char* name) {
     uint32_t count = 0;
-    if (vkEnumerateInstanceLayerProperties(&count, NULL) != VK_SUCCESS) {
+    if (enumerate(data, &count, NULL) != VK_SUCCESS || count == 0 ||
+        (size_t)count > SIZE_MAX / stride) {
         return 0;
     }
-    VkLayerProperties* properties = malloc(sizeof(VkLayerProperties) * count);
-    if (!properties) {
+    void* properties = malloc(stride * count);
+    if (properties == NULL) {
         return 0;
     }
-    const VkResult result = vkEnumerateInstanceLayerProperties(&count, properties);
+    const VkResult result = enumerate(data, &count, properties);
     int found = 0;
     if (result == VK_SUCCESS) {
         for (uint32_t index = 0; index < count; index++) {
-            if (strcmp(properties[index].layerName, name) == 0) {
+            const char* candidate =
+                (const char*)properties + (size_t)index * stride + nameOffset;
+            if (strcmp(candidate, name) == 0) {
                 found = 1;
                 break;
             }
@@ -1484,53 +1489,43 @@ static int sodium_has_instance_layer(const char* name) {
     return found;
 }
 
+static VkResult sodium_enumerate_instance_layers(void* data, uint32_t* count, void* properties) {
+    (void)data;
+    return vkEnumerateInstanceLayerProperties(count, (VkLayerProperties*)properties);
+}
+
+static VkResult sodium_enumerate_instance_extensions(void* data, uint32_t* count,
+                                                     void* properties) {
+    (void)data;
+    return vkEnumerateInstanceExtensionProperties(NULL, count,
+                                                  (VkExtensionProperties*)properties);
+}
+
+static VkResult sodium_enumerate_device_extensions(void* data, uint32_t* count,
+                                                   void* properties) {
+    const VkPhysicalDevice device = *(const VkPhysicalDevice*)data;
+    return vkEnumerateDeviceExtensionProperties(device, NULL, count,
+                                                (VkExtensionProperties*)properties);
+}
+
+#ifndef NDEBUG
+static int sodium_has_instance_layer(const char* name) {
+    return sodium_has_named_property(NULL, sodium_enumerate_instance_layers,
+                                     sizeof(VkLayerProperties),
+                                     offsetof(VkLayerProperties, layerName), name);
+}
 #endif
 
 static int sodium_has_instance_extension(const char* name) {
-    uint32_t count = 0;
-    if (vkEnumerateInstanceExtensionProperties(NULL, &count, NULL) != VK_SUCCESS) {
-        return 0;
-    }
-    VkExtensionProperties* properties = malloc(sizeof(VkExtensionProperties) * count);
-    if (!properties) {
-        return 0;
-    }
-    const VkResult result = vkEnumerateInstanceExtensionProperties(NULL, &count, properties);
-    int found = 0;
-    if (result == VK_SUCCESS) {
-        for (uint32_t index = 0; index < count; index++) {
-            if (strcmp(properties[index].extensionName, name) == 0) {
-                found = 1;
-                break;
-            }
-        }
-    }
-    free(properties);
-    return found;
+    return sodium_has_named_property(NULL, sodium_enumerate_instance_extensions,
+                                     sizeof(VkExtensionProperties),
+                                     offsetof(VkExtensionProperties, extensionName), name);
 }
 
 static int sodium_has_device_extension(const char* name) {
-    uint32_t count = 0;
-    if (vkEnumerateDeviceExtensionProperties(ctx.physicalDevice, NULL, &count, NULL) != VK_SUCCESS) {
-        return 0;
-    }
-    VkExtensionProperties* properties = malloc(sizeof(VkExtensionProperties) * count);
-    if (!properties) {
-        return 0;
-    }
-    const VkResult result =
-        vkEnumerateDeviceExtensionProperties(ctx.physicalDevice, NULL, &count, properties);
-    int found = 0;
-    if (result == VK_SUCCESS) {
-        for (uint32_t index = 0; index < count; index++) {
-            if (strcmp(properties[index].extensionName, name) == 0) {
-                found = 1;
-                break;
-            }
-        }
-    }
-    free(properties);
-    return found;
+    return sodium_has_named_property(&ctx.physicalDevice, sodium_enumerate_device_extensions,
+                                     sizeof(VkExtensionProperties),
+                                     offsetof(VkExtensionProperties, extensionName), name);
 }
 
 #ifndef NDEBUG
