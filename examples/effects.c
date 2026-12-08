@@ -1,5 +1,7 @@
 #include <sodium.h>
 
+#include "common.h"
+
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -17,21 +19,6 @@
 static const SodiumRectangle kClipFrames[] = {{0.0f, 0.0f, 96.0f, 64.0f},
                                               {96.0f, 0.0f, 48.0f, 64.0f},
                                               {144.0f, 0.0f, 112.0f, 64.0f}};
-
-static const char* find_asset(const char* name) {
-    static char path[512];
-    static const char* prefixes[] = {"examples/assets/", "../examples/assets/",
-                                     "../../../../examples/assets/", "assets/"};
-    for (int index = 0; index < 4; index++) {
-        snprintf(path, sizeof path, "%s%s", prefixes[index], name);
-        FILE* file = fopen(path, "rb");
-        if (file != NULL) {
-            fclose(file);
-            return path;
-        }
-    }
-    return NULL;
-}
 
 int main(void) {
     if (!SodiumInitWindow(WINDOW_WIDTH, WINDOW_HEIGHT, "sodium effects")) {

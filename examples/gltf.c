@@ -1,5 +1,7 @@
 #include <sodium.h>
 
+#include "common.h"
+
 #include <math.h>
 #include <stdio.h>
 
@@ -10,21 +12,6 @@
 #define ORBIT_SPEED 0.4f
 #define DEGREES_TO_RADIANS (3.14159265358979f / 180.0f)
 #define SCREENSHOT_FILE "gltf.png"
-
-static const char* find_asset(const char* name) {
-    static char path[512];
-    static const char* prefixes[] = {"examples/assets/", "../examples/assets/",
-                                     "../../../../examples/assets/", "assets/"};
-    for (int index = 0; index < 4; index++) {
-        snprintf(path, sizeof path, "%s%s", prefixes[index], name);
-        FILE* file = fopen(path, "rb");
-        if (file != NULL) {
-            fclose(file);
-            return path;
-        }
-    }
-    return NULL;
-}
 
 int main(int argc, char** argv) {
     if (!SodiumInitWindow(WINDOW_WIDTH, WINDOW_HEIGHT, "sodium gltf")) {

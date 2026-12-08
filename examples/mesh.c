@@ -1,5 +1,7 @@
 #include <sodium.h>
 
+#include "common.h"
+
 #include <math.h>
 #include <stdio.h>
 
@@ -10,21 +12,6 @@
 #define GRID_WIDTH 900.0f
 #define GRID_HEIGHT 500.0f
 #define SCREENSHOT_FILE "mesh.png"
-
-static const char* find_asset(const char* name) {
-    static char path[512];
-    static const char* prefixes[] = {"examples/assets/", "../examples/assets/",
-                                     "../../../../examples/assets/", "assets/"};
-    for (int index = 0; index < 4; index++) {
-        snprintf(path, sizeof path, "%s%s", prefixes[index], name);
-        FILE* file = fopen(path, "rb");
-        if (file != NULL) {
-            fclose(file);
-            return path;
-        }
-    }
-    return NULL;
-}
 
 typedef struct Grid {
     SodiumMeshVertex vertices[GRID_COLUMNS * GRID_ROWS * 6];

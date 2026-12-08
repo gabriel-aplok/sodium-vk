@@ -1,4 +1,5 @@
 #include "sodium_imgui.h"
+#include "common.h"
 
 #include <cmath>
 #include <cstdio>
@@ -18,21 +19,6 @@ static const SodiumColor kGrid = {34, 39, 51, 255};
 static const SodiumColor kAxis = {58, 66, 84, 255};
 
 static bool gShowDemoInitially = false;
-
-static const char* find_asset(const char* name) {
-    static char path[512];
-    static const char* const prefixes[] = {"examples/assets/", "../examples/assets/",
-                                           "../../../../examples/assets/", "assets/"};
-    for (int index = 0; index < 4; index++) {
-        snprintf(path, sizeof path, "%s%s", prefixes[index], name);
-        FILE* file = fopen(path, "rb");
-        if (file != NULL) {
-            fclose(file);
-            return path;
-        }
-    }
-    return NULL;
-}
 
 static void draw_grid(void) {
     const int width = SodiumGetScreenWidth();

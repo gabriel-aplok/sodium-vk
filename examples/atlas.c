@@ -1,5 +1,7 @@
 #include <sodium.h>
 
+#include "common.h"
+
 #include <stdio.h>
 #include <string.h>
 
@@ -11,21 +13,6 @@
 #define GRID_X 80.0f
 #define GRID_Y 140.0f
 #define RELOAD_SECONDS 0.5
-
-static const char* find_asset(const char* name) {
-    static char path[512];
-    static const char* prefixes[] = {"examples/assets/", "../examples/assets/",
-                                     "../../../../examples/assets/", "assets/"};
-    for (int index = 0; index < 4; index++) {
-        snprintf(path, sizeof path, "%s%s", prefixes[index], name);
-        FILE* file = fopen(path, "rb");
-        if (file != NULL) {
-            fclose(file);
-            return path;
-        }
-    }
-    return NULL;
-}
 
 int main(void) {
     if (!SodiumInitWindow(WINDOW_WIDTH, WINDOW_HEIGHT, "sodium atlas")) {

@@ -1,5 +1,7 @@
 #include <sodium.h>
 
+#include "common.h"
+
 #include <math.h>
 #include <stdio.h>
 
@@ -44,21 +46,6 @@ typedef struct Variant {
     int height;
     const char* label;
 } Variant;
-
-static const char* find_asset(const char* name) {
-    static char path[512];
-    static const char* prefixes[] = {"examples/assets/", "../examples/assets/",
-                                     "../../../../examples/assets/", "assets/"};
-    for (int index = 0; index < 4; index++) {
-        snprintf(path, sizeof path, "%s%s", prefixes[index], name);
-        FILE* file = fopen(path, "rb");
-        if (file != NULL) {
-            fclose(file);
-            return path;
-        }
-    }
-    return NULL;
-}
 
 static Variant build_variant(const char* path, Edit edit, const char* label) {
     Variant variant = {(SodiumTexture){0}, 0, 0, label};

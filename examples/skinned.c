@@ -1,5 +1,7 @@
 #include <sodium.h>
 
+#include "common.h"
+
 #include <math.h>
 #include <stdio.h>
 
@@ -8,21 +10,6 @@
 #define CAMERA_DISTANCE 4.5f
 #define CAMERA_HEIGHT 1.6f
 #define SCREENSHOT_FILE "skinned.png"
-
-static const char* find_asset(const char* name) {
-    static char path[512];
-    static const char* prefixes[] = {"examples/assets/", "../examples/assets/",
-                                     "../../../../examples/assets/", "assets/"};
-    for (int index = 0; index < 4; index++) {
-        snprintf(path, sizeof path, "%s%s", prefixes[index], name);
-        FILE* file = fopen(path, "rb");
-        if (file != NULL) {
-            fclose(file);
-            return path;
-        }
-    }
-    return NULL;
-}
 
 int main(int argc, char** argv) {
     if (!SodiumInitWindow(WINDOW_WIDTH, WINDOW_HEIGHT, "sodium skinned")) {

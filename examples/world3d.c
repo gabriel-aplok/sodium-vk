@@ -1,5 +1,7 @@
 #include <sodium.h>
 
+#include "common.h"
+
 #include <math.h>
 #include <stdio.h>
 
@@ -28,21 +30,6 @@ static const SodiumColor kCube = {220, 130, 70, 255};
 static const SodiumColor kSphere = {90, 170, 230, 255};
 static const SodiumColor kLine = {240, 210, 90, 255};
 static const SodiumColor kSecondCube = {110, 200, 130, 255};
-
-static const char* find_asset(const char* name) {
-    static char path[512];
-    static const char* prefixes[] = {"examples/assets/", "../examples/assets/",
-                                     "../../../../examples/assets/", "assets/"};
-    for (int index = 0; index < 4; index++) {
-        snprintf(path, sizeof path, "%s%s", prefixes[index], name);
-        FILE* file = fopen(path, "rb");
-        if (file != NULL) {
-            fclose(file);
-            return path;
-        }
-    }
-    return NULL;
-}
 
 int main(void) {
     if (!SodiumInitWindow(WINDOW_WIDTH, WINDOW_HEIGHT, WINDOW_TITLE)) {
