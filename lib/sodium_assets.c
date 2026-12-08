@@ -349,27 +349,17 @@ void SodiumDrawAtlasFrame(const SodiumAtlas* atlas, const char* name, SodiumRect
 }
 
 static int sodium_asset_stat(const char* path, Sint64* modified, Sint64* size) {
-    SDL_PathInfo info;
-    if (!SDL_GetPathInfo(path, &info)) {
-        *modified = -1;
-        *size = -1;
-        return 0;
-    }
-    *modified = (Sint64)info.modify_time;
-    *size = (Sint64)info.size;
-    return 1;
+    return sodium_common_path_stat(path, modified, size);
 }
 
 static int sodium_assets_find(const SodiumAssetManager* manager, const char* path,
                               SodiumAssetKind kind, int pixelSize) {
-    for (int index = 0; index < manager->count; index++) {
-        const SodiumAssetEntry* entry = &manager->entries[index];
-        if (entry->kind == kind && entry->pixelSize == pixelSize &&
-            strcmp(entry->path, path) == 0) {
-            return index;
-        }
-    }
-    return -1;
+    return sodium_common_asset_find(manager->entries, manager->count,
+                                    sizeof(SodiumAssetEntry),
+                                    offsetof(SodiumAssetEntry, path),
+                                    offsetof(SodiumAssetEntry, kind),
+                                    offsetof(SodiumAssetEntry, pixelSize), path, (int)kind,
+                                    pixelSize);
 }
 
 static int sodium_assets_reserve(SodiumAssetManager* manager, int needed) {

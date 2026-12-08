@@ -3051,15 +3051,7 @@ static char* sodium_audio_asset_dup(const char* text) {
 }
 
 static int sodium_audio_asset_stat(const char* path, Sint64* modified, Sint64* size) {
-    SDL_PathInfo info;
-    if (!SDL_GetPathInfo(path, &info)) {
-        *modified = -1;
-        *size = -1;
-        return 0;
-    }
-    *modified = (Sint64)info.modify_time;
-    *size = (Sint64)info.size;
-    return 1;
+    return sodium_common_path_stat(path, modified, size);
 }
 
 static int sodium_audio_asset_reserve(SodiumAudioAssetManager* manager, int needed) {
@@ -3069,13 +3061,11 @@ static int sodium_audio_asset_reserve(SodiumAudioAssetManager* manager, int need
 
 static int sodium_audio_asset_find(const SodiumAudioAssetManager* manager, const char* path,
                                    SodiumAudioAssetKind kind) {
-    for (int index = 0; index < manager->count; index++) {
-        const SodiumAudioAssetEntry* entry = &manager->entries[index];
-        if (entry->kind == kind && strcmp(entry->path, path) == 0) {
-            return index;
-        }
-    }
-    return -1;
+    return sodium_common_asset_find(manager->entries, manager->count,
+                                    sizeof(SodiumAudioAssetEntry),
+                                    offsetof(SodiumAudioAssetEntry, path),
+                                    offsetof(SodiumAudioAssetEntry, kind), SIZE_MAX, path,
+                                    (int)kind, 0);
 }
 
 static int sodium_audio_asset_load(SodiumAudioAssetEntry* entry) {

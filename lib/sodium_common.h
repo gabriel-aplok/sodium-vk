@@ -1,6 +1,8 @@
 #ifndef SODIUM_COMMON_H
 #define SODIUM_COMMON_H
 
+#include <SDL3/SDL.h>
+
 #include <limits.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -16,6 +18,38 @@ static inline char* sodium_common_dup(const char* text, SodiumAllocate allocate)
         memcpy(copy, text, length + 1);
     }
     return copy;
+}
+
+static inline int sodium_common_path_stat(const char* path, Sint64* modified, Sint64* size) {
+    SDL_PathInfo info;
+    if (!SDL_GetPathInfo(path, &info)) {
+        *modified = -1;
+        *size = -1;
+        return 0;
+    }
+    *modified = (Sint64)info.modify_time;
+    *size = (Sint64)info.size;
+    return 1;
+}
+
+static inline int sodium_common_asset_find(const void* entries, int count, size_t stride,
+                                           size_t pathOffset, size_t kindOffset,
+                                           size_t pixelSizeOffset, const char* path, int kind,
+                                           int pixelSize) {
+    for (int index = 0; index < count; index++) {
+        const unsigned char* entry = (const unsigned char*)entries + (size_t)index * stride;
+        const char* entryPath = *(const char* const*)(entry + pathOffset);
+        const int entryKind = *(const int*)(entry + kindOffset);
+        int entryPixelSize = 0;
+        if (pixelSizeOffset != SIZE_MAX) {
+            entryPixelSize = *(const int*)(entry + pixelSizeOffset);
+        }
+        if (entryKind == kind && strcmp(entryPath, path) == 0 &&
+            (pixelSizeOffset == SIZE_MAX || entryPixelSize == pixelSize)) {
+            return index;
+        }
+    }
+    return -1;
 }
 
 static inline int sodium_common_reserve(void** data, int* capacity, int needed,
