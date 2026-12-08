@@ -1,5 +1,6 @@
 #include <sodium.h>
 
+#include "sodium_common.h"
 #include "sodium_text.h"
 
 #include <errno.h>
@@ -22,37 +23,12 @@ struct SodiumSettings {
 };
 
 static char* sodium_setting_dup(const char* text) {
-    const size_t length = strlen(text);
-    char* copy = malloc(length + 1);
-    if (copy != NULL) {
-        memcpy(copy, text, length + 1);
-    }
-    return copy;
+    return sodium_common_dup(text, malloc);
 }
 
 static int sodium_setting_reserve(SodiumSettings* settings, int needed) {
-    if (needed <= settings->capacity) {
-        return 1;
-    }
-    int newCapacity = settings->capacity > 0 ? settings->capacity : 8;
-    while (newCapacity < needed) {
-        if (newCapacity > INT_MAX / 2) {
-            newCapacity = needed;
-            break;
-        }
-        newCapacity *= 2;
-    }
-    if ((size_t)newCapacity > SIZE_MAX / sizeof(SodiumSettingEntry)) {
-        return 0;
-    }
-    SodiumSettingEntry* resized =
-        realloc(settings->entries, (size_t)newCapacity * sizeof(SodiumSettingEntry));
-    if (resized == NULL) {
-        return 0;
-    }
-    settings->entries = resized;
-    settings->capacity = newCapacity;
-    return 1;
+    return sodium_common_reserve((void**)&settings->entries, &settings->capacity, needed,
+                                 sizeof(SodiumSettingEntry), 8, realloc);
 }
 
 static int sodium_setting_find(const SodiumSettings* settings, const char* key) {

@@ -1,5 +1,7 @@
 #include "sodium_audio.h"
 
+#include "sodium_common.h"
+
 #include <SDL3/SDL.h>
 
 #include <vorbis/vorbisfile.h>
@@ -3045,12 +3047,7 @@ struct SodiumAudioAssetManager {
 };
 
 static char* sodium_audio_asset_dup(const char* text) {
-    const size_t length = strlen(text);
-    char* copy = SDL_malloc(length + 1);
-    if (copy != NULL) {
-        memcpy(copy, text, length + 1);
-    }
-    return copy;
+    return sodium_common_dup(text, SDL_malloc);
 }
 
 static int sodium_audio_asset_stat(const char* path, Sint64* modified, Sint64* size) {
@@ -3066,28 +3063,8 @@ static int sodium_audio_asset_stat(const char* path, Sint64* modified, Sint64* s
 }
 
 static int sodium_audio_asset_reserve(SodiumAudioAssetManager* manager, int needed) {
-    if (needed <= manager->capacity) {
-        return 1;
-    }
-    int capacity = manager->capacity > 0 ? manager->capacity : 8;
-    while (capacity < needed) {
-        if (capacity > INT_MAX / 2) {
-            capacity = needed;
-            break;
-        }
-        capacity *= 2;
-    }
-    if ((size_t)capacity > SIZE_MAX / sizeof(SodiumAudioAssetEntry)) {
-        return 0;
-    }
-    SodiumAudioAssetEntry* entries =
-        SDL_realloc(manager->entries, (size_t)capacity * sizeof(SodiumAudioAssetEntry));
-    if (entries == NULL) {
-        return 0;
-    }
-    manager->entries = entries;
-    manager->capacity = capacity;
-    return 1;
+    return sodium_common_reserve((void**)&manager->entries, &manager->capacity, needed,
+                                 sizeof(SodiumAudioAssetEntry), 8, SDL_realloc);
 }
 
 static int sodium_audio_asset_find(const SodiumAudioAssetManager* manager, const char* path,

@@ -21,6 +21,7 @@
 #include <strings.h>
 #endif
 
+#include "sodium_common.h"
 #include "sodium_font.h"
 #include "sodium_text.h"
 #include <sodium_spirv.h>
@@ -14875,12 +14876,7 @@ static SodiumVec3 sodium_obj_resolve_normal(const SodiumVec3* normals, const Sod
 }
 
 static char* sodium_string_copy(const char* text) {
-    const size_t length = strlen(text);
-    char* copy = malloc(length + 1);
-    if (copy != NULL) {
-        memcpy(copy, text, length + 1);
-    }
-    return copy;
+    return sodium_common_dup(text, malloc);
 }
 
 static char* sodium_trim_text(char* text) {

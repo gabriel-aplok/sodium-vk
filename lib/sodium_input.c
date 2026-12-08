@@ -1,5 +1,7 @@
 #include <sodium.h>
 
+#include "sodium_common.h"
+
 #include <limits.h>
 #include <math.h>
 #include <stdint.h>
@@ -38,27 +40,7 @@ struct SodiumInputMap {
 };
 
 static int sodium_input_reserve(void** data, int* capacity, int needed, size_t elementSize) {
-    if (needed <= *capacity) {
-        return 1;
-    }
-    int newCapacity = *capacity > 0 ? *capacity : 8;
-    while (newCapacity < needed) {
-        if (newCapacity > INT_MAX / 2) {
-            newCapacity = needed;
-            break;
-        }
-        newCapacity *= 2;
-    }
-    if ((size_t)newCapacity > SIZE_MAX / elementSize) {
-        return 0;
-    }
-    void* resized = realloc(*data, (size_t)newCapacity * elementSize);
-    if (resized == NULL) {
-        return 0;
-    }
-    *data = resized;
-    *capacity = newCapacity;
-    return 1;
+    return sodium_common_reserve(data, capacity, needed, elementSize, 8, realloc);
 }
 
 SodiumInputMap* SodiumCreateInputMap(int actionCount) {

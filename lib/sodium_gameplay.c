@@ -1,5 +1,7 @@
 #include <sodium.h>
 
+#include "sodium_common.h"
+
 #include <limits.h>
 #include <stddef.h>
 #include <stdlib.h>
@@ -757,24 +759,8 @@ static int sodium_spatial_cell(float value, int count) {
 }
 
 static int sodium_spatial_cell_reserve(SodiumSpatialCell* cell, int needed) {
-    if (needed <= cell->capacity) {
-        return 1;
-    }
-    int capacity = cell->capacity > 0 ? cell->capacity : 4;
-    while (capacity < needed) {
-        if (capacity > INT_MAX / 2) {
-            capacity = needed;
-            break;
-        }
-        capacity *= 2;
-    }
-    int* items = realloc(cell->items, (size_t)capacity * sizeof(int));
-    if (items == NULL) {
-        return 0;
-    }
-    cell->items = items;
-    cell->capacity = capacity;
-    return 1;
+    return sodium_common_reserve((void**)&cell->items, &cell->capacity, needed, sizeof(int), 4,
+                                 realloc);
 }
 
 SodiumSpatialGrid* SodiumCreateSpatialGrid(SodiumRectangle bounds, int columns, int rows) {
@@ -823,31 +809,16 @@ void SodiumDestroySpatialGrid(SodiumSpatialGrid* grid) {
 }
 
 static int sodium_spatial_reserve_items(SodiumSpatialGrid* grid, int needed) {
-    if (needed <= grid->itemCapacity) {
-        return 1;
-    }
-    int capacity = grid->itemCapacity > 0 ? grid->itemCapacity : 16;
-    while (capacity < needed) {
-        if (capacity > INT_MAX / 2) {
-            capacity = needed;
-            break;
-        }
-        capacity *= 2;
-    }
-    SodiumSpatialItem* items =
-        realloc(grid->items, (size_t)capacity * sizeof(SodiumSpatialItem));
-    if (items == NULL) {
+    if (!sodium_common_reserve((void**)&grid->items, &grid->itemCapacity, needed,
+                               sizeof(SodiumSpatialItem), 16, realloc)) {
         return 0;
     }
-    unsigned char* seen = realloc(grid->seen, (size_t)capacity);
+    unsigned char* seen = realloc(grid->seen, (size_t)grid->itemCapacity);
     if (seen == NULL) {
         /* keep the moved block so the old pointer does not dangle */
-        grid->items = items;
         return 0;
     }
-    grid->items = items;
     grid->seen = seen;
-    grid->itemCapacity = capacity;
     return 1;
 }
 

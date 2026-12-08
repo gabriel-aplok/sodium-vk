@@ -1,5 +1,6 @@
 #include <sodium.h>
 
+#include "sodium_common.h"
 #include "sodium_text.h"
 
 #include <ctype.h>
@@ -52,12 +53,7 @@ struct SodiumAssetManager {
 };
 
 static char* sodium_asset_dup(const char* text) {
-    const size_t length = strlen(text);
-    char* copy = malloc(length + 1);
-    if (copy != NULL) {
-        memcpy(copy, text, length + 1);
-    }
-    return copy;
+    return sodium_common_dup(text, malloc);
 }
 
 static int sodium_atlas_read_line(SodiumTextFile* file, char* line, size_t capacity,
@@ -92,28 +88,8 @@ static void sodium_asset_trim(char* text) {
 }
 
 static int sodium_atlas_reserve(SodiumAtlas* atlas, int needed) {
-    if (needed <= atlas->capacity) {
-        return 1;
-    }
-    int capacity = atlas->capacity > 0 ? atlas->capacity : 8;
-    while (capacity < needed) {
-        if (capacity > INT_MAX / 2) {
-            capacity = needed;
-            break;
-        }
-        capacity *= 2;
-    }
-    if ((size_t)capacity > SIZE_MAX / sizeof(SodiumAtlasFrame)) {
-        return 0;
-    }
-    SodiumAtlasFrame* frames =
-        realloc(atlas->frames, (size_t)capacity * sizeof(SodiumAtlasFrame));
-    if (frames == NULL) {
-        return 0;
-    }
-    atlas->frames = frames;
-    atlas->capacity = capacity;
-    return 1;
+    return sodium_common_reserve((void**)&atlas->frames, &atlas->capacity, needed,
+                                 sizeof(SodiumAtlasFrame), 8, realloc);
 }
 
 static int sodium_atlas_add_frame(SodiumAtlas* atlas, const char* name,
@@ -397,28 +373,8 @@ static int sodium_assets_find(const SodiumAssetManager* manager, const char* pat
 }
 
 static int sodium_assets_reserve(SodiumAssetManager* manager, int needed) {
-    if (needed <= manager->capacity) {
-        return 1;
-    }
-    int capacity = manager->capacity > 0 ? manager->capacity : 8;
-    while (capacity < needed) {
-        if (capacity > INT_MAX / 2) {
-            capacity = needed;
-            break;
-        }
-        capacity *= 2;
-    }
-    if ((size_t)capacity > SIZE_MAX / sizeof(SodiumAssetEntry)) {
-        return 0;
-    }
-    SodiumAssetEntry* entries =
-        realloc(manager->entries, (size_t)capacity * sizeof(SodiumAssetEntry));
-    if (entries == NULL) {
-        return 0;
-    }
-    manager->entries = entries;
-    manager->capacity = capacity;
-    return 1;
+    return sodium_common_reserve((void**)&manager->entries, &manager->capacity, needed,
+                                 sizeof(SodiumAssetEntry), 8, realloc);
 }
 
 static int sodium_asset_load(SodiumAssetEntry* entry) {
