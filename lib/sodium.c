@@ -1371,42 +1371,45 @@ static void sodium_bump_texture_revision(void) {
     ctx.textureRevision++;
 }
 
-static int sodium_acquire_texture_slot(uint32_t* slot) {
-    for (uint32_t index = 0; index < ctx.textureCapacity; index++) {
-        if (!ctx.textures[index].used) {
+typedef void (*SodiumSlotAcquired)(void);
+
+static int sodium_acquire_slot(void** data, uint32_t* capacity, size_t elementSize,
+                               size_t usedOffset, uint32_t* slot,
+                               SodiumSlotAcquired onAcquire) {
+    for (uint32_t index = 0; index < *capacity; index++) {
+        const unsigned char* element = (const unsigned char*)*data + (size_t)index * elementSize;
+        const int* used = (const int*)(element + usedOffset);
+        if (!*used) {
             *slot = index;
-            sodium_bump_texture_revision();
+            if (onAcquire != NULL) {
+                onAcquire();
+            }
             return 1;
         }
     }
-    const uint32_t oldCapacity = ctx.textureCapacity;
-    if (!sodium_reserve((void**)&ctx.textures, &ctx.textureCapacity, oldCapacity + 1,
-                        sizeof(SodiumTextureData))) {
+    const uint32_t oldCapacity = *capacity;
+    if (!sodium_reserve(data, capacity, oldCapacity + 1, elementSize)) {
         return 0;
     }
-    memset(&ctx.textures[oldCapacity], 0,
-           (size_t)(ctx.textureCapacity - oldCapacity) * sizeof(SodiumTextureData));
+    memset((unsigned char*)*data + (size_t)oldCapacity * elementSize, 0,
+           (size_t)(*capacity - oldCapacity) * elementSize);
     *slot = oldCapacity;
-    sodium_bump_texture_revision();
+    if (onAcquire != NULL) {
+        onAcquire();
+    }
     return 1;
 }
 
+static int sodium_acquire_texture_slot(uint32_t* slot) {
+    return sodium_acquire_slot((void**)&ctx.textures, &ctx.textureCapacity,
+                               sizeof(SodiumTextureData), offsetof(SodiumTextureData, used),
+                               slot, sodium_bump_texture_revision);
+}
+
 static int sodium_acquire_font_slot(uint32_t* slot) {
-    for (uint32_t index = 0; index < ctx.fontCapacity; index++) {
-        if (!ctx.fonts[index].used) {
-            *slot = index;
-            return 1;
-        }
-    }
-    const uint32_t oldCapacity = ctx.fontCapacity;
-    if (!sodium_reserve((void**)&ctx.fonts, &ctx.fontCapacity, oldCapacity + 1,
-                        sizeof(SodiumFontData))) {
-        return 0;
-    }
-    memset(&ctx.fonts[oldCapacity], 0,
-           (size_t)(ctx.fontCapacity - oldCapacity) * sizeof(SodiumFontData));
-    *slot = oldCapacity;
-    return 1;
+    return sodium_acquire_slot((void**)&ctx.fonts, &ctx.fontCapacity,
+                               sizeof(SodiumFontData), offsetof(SodiumFontData, used), slot,
+                               NULL);
 }
 
 static void sodium_release_descriptor_set(VkDescriptorPool pool) {
@@ -4164,21 +4167,9 @@ static void sodium_destroy_font(uint32_t slot) {
 }
 
 static int sodium_acquire_shader_slot(uint32_t* slot) {
-    for (uint32_t index = 0; index < ctx.shaderCapacity; index++) {
-        if (!ctx.shaders[index].used) {
-            *slot = index;
-            return 1;
-        }
-    }
-    const uint32_t oldCapacity = ctx.shaderCapacity;
-    if (!sodium_reserve((void**)&ctx.shaders, &ctx.shaderCapacity, oldCapacity + 1,
-                        sizeof(SodiumShaderData))) {
-        return 0;
-    }
-    memset(&ctx.shaders[oldCapacity], 0,
-           (size_t)(ctx.shaderCapacity - oldCapacity) * sizeof(SodiumShaderData));
-    *slot = oldCapacity;
-    return 1;
+    return sodium_acquire_slot((void**)&ctx.shaders, &ctx.shaderCapacity,
+                               sizeof(SodiumShaderData), offsetof(SodiumShaderData, used), slot,
+                               NULL);
 }
 
 static void sodium_destroy_shader(uint32_t slot) {
@@ -7585,39 +7576,15 @@ static SodiumComputeShaderData* sodium_get_compute_shader(SodiumComputeShader sh
 }
 
 static int sodium_acquire_storage_buffer(uint32_t* slot) {
-    for (uint32_t index = 0; index < ctx.storageBufferCapacity; index++) {
-        if (!ctx.storageBuffers[index].used) {
-            *slot = index;
-            return 1;
-        }
-    }
-    const uint32_t oldCapacity = ctx.storageBufferCapacity;
-    if (!sodium_reserve((void**)&ctx.storageBuffers, &ctx.storageBufferCapacity,
-                        oldCapacity + 1, sizeof(SodiumStorageBufferData))) {
-        return 0;
-    }
-    memset(&ctx.storageBuffers[oldCapacity], 0,
-           (size_t)(ctx.storageBufferCapacity - oldCapacity) * sizeof(SodiumStorageBufferData));
-    *slot = oldCapacity;
-    return 1;
+    return sodium_acquire_slot((void**)&ctx.storageBuffers, &ctx.storageBufferCapacity,
+                               sizeof(SodiumStorageBufferData),
+                               offsetof(SodiumStorageBufferData, used), slot, NULL);
 }
 
 static int sodium_acquire_compute_shader(uint32_t* slot) {
-    for (uint32_t index = 0; index < ctx.computeShaderCapacity; index++) {
-        if (!ctx.computeShaders[index].used) {
-            *slot = index;
-            return 1;
-        }
-    }
-    const uint32_t oldCapacity = ctx.computeShaderCapacity;
-    if (!sodium_reserve((void**)&ctx.computeShaders, &ctx.computeShaderCapacity,
-                        oldCapacity + 1, sizeof(SodiumComputeShaderData))) {
-        return 0;
-    }
-    memset(&ctx.computeShaders[oldCapacity], 0,
-           (size_t)(ctx.computeShaderCapacity - oldCapacity) * sizeof(SodiumComputeShaderData));
-    *slot = oldCapacity;
-    return 1;
+    return sodium_acquire_slot((void**)&ctx.computeShaders, &ctx.computeShaderCapacity,
+                               sizeof(SodiumComputeShaderData),
+                               offsetof(SodiumComputeShaderData, used), slot, NULL);
 }
 
 static void sodium_compute_barrier(VkCommandBuffer commandBuffer,
@@ -17679,21 +17646,9 @@ static int sodium_parse_gltf(const char* fileName, SodiumModelData* model) {
 }
 
 static int sodium_acquire_model_slot(uint32_t* slot) {
-    for (uint32_t index = 0; index < ctx.modelCapacity; index++) {
-        if (!ctx.models[index].used) {
-            *slot = index;
-            return 1;
-        }
-    }
-    const uint32_t oldCapacity = ctx.modelCapacity;
-    if (!sodium_reserve((void**)&ctx.models, &ctx.modelCapacity, oldCapacity + 1,
-                        sizeof(SodiumModelData))) {
-        return 0;
-    }
-    memset(&ctx.models[oldCapacity], 0,
-           (size_t)(ctx.modelCapacity - oldCapacity) * sizeof(SodiumModelData));
-    *slot = oldCapacity;
-    return 1;
+    return sodium_acquire_slot((void**)&ctx.models, &ctx.modelCapacity,
+                               sizeof(SodiumModelData), offsetof(SodiumModelData, used), slot,
+                               NULL);
 }
 
 static SodiumModelData* sodium_get_model(SodiumModel model) {
@@ -19874,21 +19829,9 @@ static void sodium_animation_free(SodiumModelAnimationData* animation) {
 }
 
 static int sodium_acquire_animation_slot(uint32_t* slot) {
-    for (uint32_t index = 0; index < ctx.animationCapacity; index++) {
-        if (!ctx.animations[index].used) {
-            *slot = index;
-            return 1;
-        }
-    }
-    const uint32_t oldCapacity = ctx.animationCapacity;
-    if (!sodium_reserve((void**)&ctx.animations, &ctx.animationCapacity, oldCapacity + 1,
-                        sizeof(SodiumModelAnimationData))) {
-        return 0;
-    }
-    memset(&ctx.animations[oldCapacity], 0,
-           (size_t)(ctx.animationCapacity - oldCapacity) * sizeof(SodiumModelAnimationData));
-    *slot = oldCapacity;
-    return 1;
+    return sodium_acquire_slot((void**)&ctx.animations, &ctx.animationCapacity,
+                               sizeof(SodiumModelAnimationData),
+                               offsetof(SodiumModelAnimationData, used), slot, NULL);
 }
 
 static SodiumModelAnimationData* sodium_get_animation(SodiumModelAnimation animation) {
