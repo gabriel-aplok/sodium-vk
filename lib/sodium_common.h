@@ -20,6 +20,36 @@ static inline char* sodium_common_dup(const char* text, SodiumAllocate allocate)
     return copy;
 }
 
+typedef void (*SodiumCommonAssetUnload)(void* entry);
+typedef void (*SodiumCommonAssetFree)(void* pointer);
+
+static inline int sodium_common_release_asset(void* entries, int* count, size_t stride, int index,
+                                              int* references, char** path,
+                                              SodiumCommonAssetUnload unload,
+                                              SodiumCommonAssetFree freePath) {
+    (*references)--;
+    if (*references > 0) {
+        return 1;
+    }
+    unsigned char* entry = (unsigned char*)entries + (size_t)index * stride;
+    unload(entry);
+    freePath(*path);
+    memcpy(entry, (unsigned char*)entries + (size_t)(*count - 1) * stride, stride);
+    (*count)--;
+    return 1;
+}
+
+static inline int sodium_common_reload_assets(void* entries, int count, size_t stride,
+                                              int (*reload)(void* entry)) {
+    int reloaded = 0;
+    for (int index = 0; index < count; index++) {
+        if (reload((unsigned char*)entries + (size_t)index * stride)) {
+            reloaded++;
+        }
+    }
+    return reloaded;
+}
+
 static inline int sodium_common_path_stat(const char* path, Sint64* modified, Sint64* size) {
     SDL_PathInfo info;
     if (!SDL_GetPathInfo(path, &info)) {

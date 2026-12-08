@@ -3169,6 +3169,20 @@ static int sodium_audio_asset_acquire(SodiumAudioAssetManager* manager, const ch
     return manager->count - 1;
 }
 
+static int sodium_audio_asset_reload(SodiumAudioAssetEntry* entry);
+
+static void sodium_audio_asset_unload_adapter(void* entry) {
+    sodium_audio_asset_unload((SodiumAudioAssetEntry*)entry);
+}
+
+static void sodium_audio_asset_free_path(void* pointer) {
+    SDL_free(pointer);
+}
+
+static int sodium_audio_asset_reload_adapter(void* entry) {
+    return sodium_audio_asset_reload((SodiumAudioAssetEntry*)entry);
+}
+
 static int sodium_audio_asset_release(SodiumAudioAssetManager* manager, const char* path,
                                       SodiumAudioAssetKind kind) {
     const int index = sodium_audio_asset_find(manager, path, kind);
@@ -3176,15 +3190,10 @@ static int sodium_audio_asset_release(SodiumAudioAssetManager* manager, const ch
         return 0;
     }
     SodiumAudioAssetEntry* entry = &manager->entries[index];
-    entry->references--;
-    if (entry->references > 0) {
-        return 1;
-    }
-    sodium_audio_asset_unload(entry);
-    SDL_free(entry->path);
-    manager->entries[index] = manager->entries[manager->count - 1];
-    manager->count--;
-    return 1;
+    return sodium_common_release_asset(manager->entries, &manager->count,
+                                       sizeof(SodiumAudioAssetEntry), index, &entry->references,
+                                       &entry->path, sodium_audio_asset_unload_adapter,
+                                       sodium_audio_asset_free_path);
 }
 
 static int sodium_audio_asset_reload(SodiumAudioAssetEntry* entry) {
@@ -3278,13 +3287,9 @@ int SodiumReloadAudioAssets(SodiumAudioAssetManager* manager) {
     if (manager == NULL) {
         return 0;
     }
-    int reloaded = 0;
-    for (int index = 0; index < manager->count; index++) {
-        if (sodium_audio_asset_reload(&manager->entries[index])) {
-            reloaded++;
-        }
-    }
-    return reloaded;
+    return sodium_common_reload_assets(manager->entries, manager->count,
+                                       sizeof(SodiumAudioAssetEntry),
+                                       sodium_audio_asset_reload_adapter);
 }
 
 int SodiumUpdateAudioAssets(SodiumAudioAssetManager* manager) {

@@ -439,6 +439,20 @@ static int sodium_asset_acquire(SodiumAssetManager* manager, const char* path,
     return manager->count - 1;
 }
 
+static int sodium_asset_reload(SodiumAssetEntry* entry);
+
+static void sodium_asset_unload_adapter(void* entry) {
+    sodium_asset_unload((SodiumAssetEntry*)entry);
+}
+
+static void sodium_asset_free_path(void* pointer) {
+    free(pointer);
+}
+
+static int sodium_asset_reload_adapter(void* entry) {
+    return sodium_asset_reload((SodiumAssetEntry*)entry);
+}
+
 static int sodium_asset_release(SodiumAssetManager* manager, const char* path,
                                 SodiumAssetKind kind, int pixelSize) {
     const int index = sodium_assets_find(manager, path, kind, pixelSize);
@@ -446,15 +460,10 @@ static int sodium_asset_release(SodiumAssetManager* manager, const char* path,
         return 0;
     }
     SodiumAssetEntry* entry = &manager->entries[index];
-    entry->references--;
-    if (entry->references > 0) {
-        return 1;
-    }
-    sodium_asset_unload(entry);
-    free(entry->path);
-    manager->entries[index] = manager->entries[manager->count - 1];
-    manager->count--;
-    return 1;
+    return sodium_common_release_asset(manager->entries, &manager->count,
+                                       sizeof(SodiumAssetEntry), index, &entry->references,
+                                       &entry->path, sodium_asset_unload_adapter,
+                                       sodium_asset_free_path);
 }
 
 SodiumAssetManager* SodiumCreateAssetManager(void) {
@@ -542,13 +551,8 @@ int SodiumReloadAssets(SodiumAssetManager* manager) {
     if (manager == NULL) {
         return 0;
     }
-    int reloaded = 0;
-    for (int index = 0; index < manager->count; index++) {
-        if (sodium_asset_reload(&manager->entries[index])) {
-            reloaded++;
-        }
-    }
-    return reloaded;
+    return sodium_common_reload_assets(manager->entries, manager->count,
+                                       sizeof(SodiumAssetEntry), sodium_asset_reload_adapter);
 }
 
 int SodiumUpdateAssets(SodiumAssetManager* manager) {
