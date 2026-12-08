@@ -76,7 +76,8 @@ static void draw_controls(SodiumTexture panel, int panelWidth, int panelHeight) 
             snprintf(name, sizeof name, "sodium");
         }
         ImGui::SameLine();
-        ImGui::Text("fps %.1f", ImGui::GetIO().Framerate);
+        const float fps = ImGui::GetIO().Framerate;
+        ImGui::Text("fps %.1f", std::isfinite(fps) ? fps : 0.0f);
         ImGui::Separator();
         ImGui::TextUnformatted("mouse and keyboard go through sodium input");
         ImGui::TextUnformatted("tick demo window for the full widget gallery");

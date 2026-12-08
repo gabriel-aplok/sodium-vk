@@ -16,5 +16,4 @@ bindgen/obj/
 bindings/**/TestResults/
 __pycache__/
 *.pyc
-
 imgui.ini
