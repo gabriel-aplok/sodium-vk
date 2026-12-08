@@ -14,7 +14,7 @@ The C# bindings expose the same surface. See [csharp.md](csharp.md).
     SodiumMinimizeWindow, SodiumMaximizeWindow, SodiumRestoreWindow,
     SodiumIsWindowFocused, SodiumIsWindowMinimized, SodiumIsWindowMaximized,
     SodiumIsWindowReady, SodiumIsWindowResized, SodiumGetWindowPosition,
-    SodiumSetWindowMonitor,
+    SodiumGetWindowSafeArea, SodiumSetWindowMonitor,
     SodiumSetWindowIcon, SodiumSetWindowResizable, SodiumIsWindowResizable,
     SodiumSetWindowBorderless, SodiumIsWindowBorderless,
     SodiumSetWindowAlwaysOnTop, SodiumIsWindowAlwaysOnTop,
@@ -36,7 +36,7 @@ The C# bindings expose the same surface. See [csharp.md](csharp.md).
     SodiumOpenDirectory, SodiumReadDirectory, SodiumCloseDirectory
     SodiumSetRandomSeed, SodiumGetRandomValue, SodiumGetRandomFloat,
     SodiumLoadRandomSequence, SodiumUnloadRandomSequence
-    SodiumSetLogLevel, SodiumTraceLog, SodiumTraceLogMessage
+    SodiumSetLogLevel, SodiumTraceLog, SodiumTraceLogV, SodiumTraceLogMessage
     SodiumShowCursor, SodiumHideCursor, SodiumIsCursorHidden,
     SodiumDisableCursor, SodiumIsCursorOnScreen,
     SodiumSetMousePosition
@@ -575,9 +575,9 @@ The default seed keeps runs reproducible until you reseed.
 `SodiumLoadRandomSequence` returns `count` unique values in the inclusive range,
 and `SodiumUnloadRandomSequence` frees the array.
 
-`SodiumSetLogLevel` filters both trace functions. `SodiumTraceLog` uses printf
-formatting, `SodiumTraceLogMessage` logs a plain string, and both write to
-stderr.
+`SodiumSetLogLevel` filters the trace functions. `SodiumTraceLog` uses printf
+formatting, `SodiumTraceLogV` takes a `va_list`, and `SodiumTraceLogMessage`
+logs a plain string. All three write to stderr.
 
 ## Gameplay helpers
 

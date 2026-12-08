@@ -30,10 +30,12 @@ jobs:
       - name: install dependencies
         run: |
           apt-get install -y --no-install-recommends \
-            build-essential clang cmake ninja-build pkg-config dpkg-dev file \
+            build-essential clang cmake ninja-build pkg-config dpkg-dev file python3 \
             libvulkan-dev glslc libsdl3-dev libsdl3-image-dev libsdl3-ttf-dev \
             libshaderc-dev libvorbis-dev \
             mesa-vulkan-drivers xvfb xauth fonts-dejavu-core
+      - name: check api docs
+        run: python3 scripts/check-api-sync.py
       - name: configure
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
       - name: build
