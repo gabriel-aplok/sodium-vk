@@ -181,6 +181,45 @@ jobs:
             build/linux/x86_64/debug/test_oom &&
             build/linux/x86_64/debug/test_cpp'
 
+  box3d:
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    env:
+      VK_ICD_FILENAMES: /usr/share/vulkan/icd.d/lvp_icd.json
+      BOX3D_REF: v0.1.0
+    steps:
+      - name: prepare container
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates
+      - uses: actions/checkout@v4
+      - name: install dependencies
+        run: |
+          apt-get install -y --no-install-recommends \
+            build-essential cmake ninja-build pkg-config glslc \
+            libvulkan-dev libsdl3-dev libsdl3-image-dev libsdl3-ttf-dev \
+            libshaderc-dev libvorbis-dev \
+            mesa-vulkan-drivers xvfb xauth fonts-dejavu-core
+      - name: build box3d
+        run: |
+          git clone --depth 1 --branch "$BOX3D_REF" https://github.com/erincatto/box3d.git /tmp/box3d
+          cmake -S /tmp/box3d -B /tmp/box3d/build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DBOX3D_SAMPLES=OFF -DBOX3D_UNIT_TESTS=OFF -DBOX3D_BENCHMARKS=OFF \
+            -DBOX3D_DOCS=OFF
+          cmake --build /tmp/box3d/build --target box3d
+          cmake --install /tmp/box3d/build --prefix /tmp/box3d/prefix
+      - name: configure
+        env:
+          BOX3D_DIR: /tmp/box3d/prefix
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
+      - name: build
+        run: cmake --build build --target box3d
+      - name: run
+        run: |
+          xvfb-run -a -s "-screen 0 1280x720x24" ./build/box3d /tmp/box3d.png
+          test -s /tmp/box3d.png
+
   csharp:
     runs-on: ubuntu-latest
     container: debian:trixie
